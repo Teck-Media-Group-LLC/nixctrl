@@ -23,12 +23,12 @@ The flake automatically packages the `nixctrl` binary, `.desktop` launcher, and 
 
 ### 1. Try Immediately (No Install)
 ```bash
-nix run github:teckmediagroup/nixctrl
+nix run github:Teck-Media-Group-LLC/nixctrl
 ```
 
 ### 2. Install into Your User Profile (One Command)
 ```bash
-nix profile add github:teckmediagroup/nixctrl
+nix profile add github:Teck-Media-Group-LLC/nixctrl
 ```
 *(Or from a local checkout: `nix profile add /path/to/nixctrl`)*
 
@@ -38,7 +38,7 @@ nix profile add github:teckmediagroup/nixctrl
 {
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    nixctrl.url = "github:teckmediagroup/nixctrl";
+    nixctrl.url = "github:Teck-Media-Group-LLC/nixctrl";
   };
 
   outputs = { self, nixpkgs, nixctrl, ... }: {
