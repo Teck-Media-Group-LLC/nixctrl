@@ -562,6 +562,56 @@ pub fn run_policy_cleanup(
         };
     }
 
+    let is_background_user = matches!(
+        profile_filter,
+        Some(ProfileKind::User) | Some(ProfileKind::HomeManager)
+    );
+
+    if is_background_user {
+        // Never invoke pkexec from a headless systemd --user timer
+        let req = DeleteRequest {
+            items,
+            run_gc: false,
+            update_boot: false,
+            human_confirmed: true,
+        };
+        let mut res = delete_generations(&req, generations);
+        if policy.run_gc && !res.deleted.is_empty() && res.errors.is_empty() {
+            let sys_gc_active = preview.detected_automations.iter().any(|d| d.conflicts);
+            if sys_gc_active {
+                res.gc_output = Some(
+                    "Skipped background GC because an active NixOS system GC timer (nix-gc.timer / nh-clean.timer) already handles store collection."
+                        .to_string(),
+                );
+            } else {
+                // Run rootless nix-collect-garbage via nix-daemon (no pkexec)
+                match Command::new("nix-collect-garbage").output() {
+                    Ok(out) => {
+                        let combined = format!(
+                            "{}\n{}",
+                            String::from_utf8_lossy(&out.stdout),
+                            String::from_utf8_lossy(&out.stderr)
+                        )
+                        .trim()
+                        .to_string();
+                        res.gc_output = Some(if combined.is_empty() {
+                            "Rootless garbage collection completed.".to_string()
+                        } else {
+                            combined
+                        });
+                        if !out.status.success() {
+                            res.errors.push("Rootless garbage collection failed.".to_string());
+                        }
+                    }
+                    Err(e) => res
+                        .errors
+                        .push(format!("Failed to run nix-collect-garbage: {}", e)),
+                }
+            }
+        }
+        return res;
+    }
+
     let req = DeleteRequest {
         items,
         run_gc: policy.run_gc,
