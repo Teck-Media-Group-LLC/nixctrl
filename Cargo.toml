@@ -1,0 +1,23 @@
+[package]
+name = "nixctrl"
+version = "0.1.0"
+edition = "2021"
+authors = ["Roenel Teck (Teck Media Group LLC)"]
+license = "MIT"
+homepage = "https://centralctrl.com"
+repository = "https://github.com/teckmediagroup/nixctrl"
+description = "Minimalist NixOS & Nix generation and storage control center with Time Vault, diffs, GC roots explorer, automation, native desktop window, and an MCP server."
+
+[dependencies]
+axum = "0.8"
+tokio = { version = "1", features = ["full"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+clap = { version = "4", features = ["derive"] }
+chrono = { version = "0.4", features = ["serde"] }
+tower-http = { version = "0.6", features = ["cors"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+anyhow = "1"
+tao = "0.33"
+wry = "0.51"

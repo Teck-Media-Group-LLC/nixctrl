@@ -1,0 +1,13 @@
+[Desktop Entry]
+Categories=System;Utility;
+Comment=Minimalist NixOS & Nix generation manager with Time Vault carousel, storage analytics, diffs, automation, and safe deletion
+Exec=nixctrl
+GenericName=NixOS Generation Manager
+Icon=nixctrl
+Keywords=nix;nixos;generations;rollback;vault;cleanup;control;
+Name=NixCtrl
+StartupNotify=true
+StartupWMClass=nixctrl
+Terminal=false
+Type=Application
+Version=1.0

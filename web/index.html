@@ -1,0 +1,4086 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>NixCtrl</title>
+<style>
+  :root {
+    /* CentralCtrl Cupertino — Warm Neutrals & Muted Pastels (Borderless + Gentle Shadow) */
+    --n-canvas: #f4f4f0;
+    --n-page: #f7f7f4;
+    --n-surface: #fbfbfa;
+    --n-raised: #ffffff;
+    --n-hover: #efefeb;
+    --n-selected: #eaf0ee;
+    --n-rule: rgba(29, 29, 31, 0.06);
+    --n-hover-border: rgba(29, 29, 31, 0.11);
+    --n-scrollbar: #ddddd7;
+    --n-ink: #1d1d1f;
+    --n-body: #3f3d39;
+    --n-secondary: #6f6d67;
+    --n-muted: #8a877f;
+
+    /* Lightweight single-pass shadows (fast in WebKitGTK software compositing) */
+    --elev-1: 0 1px 4px rgba(29, 29, 31, 0.06);
+    --elev-2: 0 4px 12px rgba(29, 29, 31, 0.08);
+    --elev-active: 0 6px 16px rgba(29, 29, 31, 0.10);
+
+    /* Muted Tiffany */
+    --tiffany-50: #f2f7f6;
+    --tiffany-100: #e7f1ef;
+    --tiffany-200: #cfe0dd;
+    --tiffany-300: #7fb3ae;
+    --tiffany-400: #4ba29a;
+    --tiffany-600: #2f8079;
+    --tiffany-700: #276b65;
+
+    /* Muted Periwinkle */
+    --info: #4a7ec7;
+    --info-fg: #5272a0;
+    --info-border: transparent;
+    --info-bg: #ebf0f7;
+
+    /* Muted Honey */
+    --warning: #8f5c00;
+    --honey-marker: #c08b52;
+    --warning-border: transparent;
+    --warning-bg: #faf2e1;
+
+    /* Muted Rose */
+    --danger: #b3261e;
+    --danger-soft: #c96a63;
+    --danger-border: transparent;
+    --danger-bg: #fbedeb;
+    --danger-bg-strong: #f6dfdc;
+
+    /* Inverted surfaces (toast & floating verify bar) */
+    --inv-bg: #1d1d1f;
+    --inv-fg: #ffffff;
+    --inv-muted: #e2e2de;
+    --inv-btn-bg: rgba(255, 255, 255, 0.12);
+    --on-primary: #ffffff;
+
+    color-scheme: light;
+
+    --radius-sm: 7px;
+    --radius-md: 11px;
+    --radius-lg: 14px;
+
+    /* Resizable pane defaults */
+    --rail-w: 200px;
+    --left-pane-w: 216px;
+    --right-pane-w: 316px;
+    --compare-h: 224px;
+    --anim-speed: 0.34s;
+    --ui-scale: 1;
+  }
+
+  /* Dark Cupertino Muted Theme */
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --n-canvas: #121315;
+    --n-page: #151618;
+    --n-surface: #1a1b1e;
+    --n-raised: #222428;
+    --n-hover: #2a2c31;
+    --n-selected: #232d2c;
+    --n-rule: rgba(255, 255, 255, 0.06);
+    --n-hover-border: rgba(255, 255, 255, 0.12);
+    --n-scrollbar: #363940;
+    --n-ink: #f1f1ef;
+    --n-body: #d3d2cd;
+    --n-secondary: #a8a69f;
+    --n-muted: #84827b;
+
+    --elev-1: 0 1px 4px rgba(0, 0, 0, 0.28);
+    --elev-2: 0 4px 12px rgba(0, 0, 0, 0.34);
+    --elev-active: 0 6px 16px rgba(0, 0, 0, 0.40);
+
+    --tiffany-50: #1b2827;
+    --tiffany-100: #1f3331;
+    --tiffany-200: #2c4a47;
+    --tiffany-300: #4c8680;
+    --tiffany-400: #5ea8a0;
+    --tiffany-600: #3a8b83;
+    --tiffany-700: #8ad0c8;
+
+    --info-bg: #1c2432;
+    --info-border: #2c3b52;
+    --info-fg: #8fb4e8;
+
+    --warning-bg: #2a2216;
+    --warning-border: #4a3a22;
+    --warning: #e0b36c;
+
+    --danger-bg: #2c1b1a;
+    --danger-bg-strong: #3b2321;
+    --danger-border: #522e2c;
+    --danger: #e5736c;
+    --danger-soft: #d46a64;
+
+    --inv-bg: #2a2d33;
+    --inv-fg: #f1f1ef;
+    --inv-muted: #c8c6bf;
+    --inv-btn-bg: rgba(255, 255, 255, 0.09);
+    --on-primary: #ffffff;
+  }
+
+  /* Accent Overrides (Muted Pastels + NixOS Blue) */
+  :root[data-accent="nix"] {
+    --tiffany-50: #eef3fb;
+    --tiffany-100: #e1eaf8;
+    --tiffany-200: #c3d5f2;
+    --tiffany-300: #7ebae4;
+    --tiffany-400: #5277c3;
+    --tiffany-600: #4668b0;
+    --tiffany-700: #36528f;
+  }
+  :root[data-theme="dark"][data-accent="nix"] {
+    --tiffany-50: #182132;
+    --tiffany-100: #1e2b42;
+    --tiffany-200: #2b3f61;
+    --tiffany-300: #6fa9d6;
+    --tiffany-400: #7ebae4;
+    --tiffany-600: #5277c3;
+    --tiffany-700: #9dc5ef;
+  }
+  :root[data-accent="periwinkle"] {
+    --tiffany-50: #f1f4fa;
+    --tiffany-100: #e7eef8;
+    --tiffany-200: #cddaf0;
+    --tiffany-300: #8ea9d8;
+    --tiffany-400: #5e84c4;
+    --tiffany-600: #4a6fa8;
+    --tiffany-700: #3a598a;
+  }
+  :root[data-theme="dark"][data-accent="periwinkle"] {
+    --tiffany-50: #1a2130;
+    --tiffany-100: #202a3d;
+    --tiffany-200: #2d3d5a;
+    --tiffany-300: #5778ad;
+    --tiffany-400: #6f94cf;
+    --tiffany-600: #5e84c4;
+    --tiffany-700: #9cb9e8;
+  }
+  :root[data-accent="sage"] {
+    --tiffany-50: #f3f7f2;
+    --tiffany-100: #e8f1e6;
+    --tiffany-200: #cde0c9;
+    --tiffany-300: #8cb585;
+    --tiffany-400: #62945b;
+    --tiffany-600: #4b7a45;
+    --tiffany-700: #3b6336;
+  }
+  :root[data-theme="dark"][data-accent="sage"] {
+    --tiffany-50: #1b261a;
+    --tiffany-100: #213020;
+    --tiffany-200: #30472e;
+    --tiffany-300: #5b8756;
+    --tiffany-400: #76a870;
+    --tiffany-600: #62945b;
+    --tiffany-700: #9ec998;
+  }
+  :root[data-accent="ink"] {
+    --tiffany-50: #f4f4f2;
+    --tiffany-100: #ecece9;
+    --tiffany-200: #d6d6d1;
+    --tiffany-300: #8a877f;
+    --tiffany-400: #55534e;
+    --tiffany-600: #2b2b2e;
+    --tiffany-700: #1d1d1f;
+  }
+  :root[data-theme="dark"][data-accent="ink"] {
+    --tiffany-50: #232427;
+    --tiffany-100: #2b2d31;
+    --tiffany-200: #3d4046;
+    --tiffany-300: #7d8088;
+    --tiffany-400: #a6a9b2;
+    --tiffany-600: #464952;
+    --tiffany-700: #e5e6ea;
+  }
+
+  /* Compact density, reduced motion & accessibility overrides */
+  :root[data-density="compact"] body { font-size: 12.2px; }
+  :root[data-density="compact"] .kpi { padding: 7px 14px; }
+  :root[data-density="compact"] .kpi-val { font-size: 15.5px; }
+  :root[data-density="compact"] .list-row { padding: 5px 8px; }
+  :root[data-density="compact"] .pane-item { padding: 3.5px 6px; }
+  :root[data-motion="reduced"] { --anim-speed: 0.01s; }
+
+  /* Full-surface fluid scaling (100% to 500%) */
+  body { zoom: var(--ui-scale); }
+  :root[data-zoomed="high"] .kpi-strip { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+  :root[data-zoomed="high"] .vault-shell {
+    grid-template-columns: 1fr;
+    overflow-y: auto;
+    height: auto;
+  }
+  :root[data-zoomed="high"] .splitter-v { display: none; }
+  :root[data-zoomed="high"] .vault-list-pane { max-height: 220px; }
+  :root[data-zoomed="high"] .vault-stage { min-height: 300px; }
+  :root[data-zoomed="high"] .vault-detail-pane { overflow: visible; }
+  :root[data-zoomed="high"] .view-container { overflow-y: auto; }
+
+  /* Magnetic scale slider */
+  .scale-slider-wrap { display: flex; flex-direction: column; gap: 8px; }
+  .scale-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .scale-range {
+    width: 100%;
+    accent-color: var(--tiffany-600);
+    cursor: pointer;
+    height: 6px;
+  }
+  .scale-stops {
+    display: flex;
+    justify-content: space-between;
+    gap: 2px;
+    flex-wrap: wrap;
+  }
+  .scale-stop-btn {
+    border: none;
+    background: transparent;
+    color: var(--n-muted);
+    font-size: 10px;
+    font-variant-numeric: tabular-nums;
+    padding: 2px 4px;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+  .scale-stop-btn:hover { background: var(--n-hover); color: var(--n-ink); }
+  .scale-stop-btn.active { background: var(--tiffany-100); color: var(--tiffany-700); font-weight: 600; }
+
+  :root[data-contrast="high"] {
+    --n-ink: #000000;
+    --n-body: #141414;
+    --n-secondary: #2e2e2e;
+    --n-muted: #4a4a4a;
+    --n-rule: rgba(0, 0, 0, 0.24);
+  }
+  :root[data-theme="dark"][data-contrast="high"] {
+    --n-ink: #ffffff;
+    --n-body: #f0f0f0;
+    --n-secondary: #d4d4d4;
+    --n-muted: #b8b8b8;
+    --n-rule: rgba(255, 255, 255, 0.26);
+  }
+  :root[data-contrast="high"] .btn,
+  :root[data-contrast="high"] .vault-card,
+  :root[data-contrast="high"] .section-card,
+  :root[data-contrast="high"] .gen-card,
+  :root[data-contrast="high"] .field-input,
+  :root[data-contrast="high"] .search-input {
+    box-shadow: 0 0 0 1px var(--n-rule);
+  }
+
+  :root[data-focus="enhanced"] *:focus-visible {
+    outline: 2.5px solid var(--tiffany-600) !important;
+    outline-offset: 2px !important;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+    background: var(--n-page);
+    color: var(--n-ink);
+    font-size: 13px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--n-scrollbar); border-radius: 99px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--n-hover-border); }
+
+  /* ── APP SHELL WITH COLLAPSIBLE MAIN NAV RAIL ───────────── */
+  .app {
+    display: grid;
+    grid-template-columns: var(--rail-w) 1fr;
+    height: calc(100vh / var(--ui-scale));
+    width: calc(100vw / var(--ui-scale));
+    transition: grid-template-columns 0.2s cubic-bezier(0.2, 0.9, 0.3, 1);
+  }
+  .app.rail-collapsed { --rail-w: 58px; }
+
+  .nav-rail {
+    background: var(--n-surface);
+    box-shadow: 1px 0 0 var(--n-rule);
+    display: flex;
+    flex-direction: column;
+    height: calc(100vh / var(--ui-scale));
+    overflow: hidden;
+    user-select: none;
+    z-index: 5;
+  }
+  .rail-head {
+    height: 50px;
+    padding: 0 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-weight: 650;
+    font-size: 14.5px;
+    letter-spacing: -0.02em;
+    color: var(--n-ink);
+    min-width: 0;
+  }
+  .brand-mark {
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    background: #141517;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    overflow: hidden;
+  }
+  .brand-mark svg { width: 28px; height: 28px; display: block; }
+  .brand-text { white-space: nowrap; overflow: hidden; }
+  .app.rail-collapsed .brand-text,
+  .app.rail-collapsed .nav-label,
+  .app.rail-collapsed .nav-badge,
+  .app.rail-collapsed .rail-section-label,
+  .app.rail-collapsed .rail-foot-text { display: none; }
+  .app.rail-collapsed .rail-head { justify-content: center; padding: 0; }
+  .app.rail-collapsed .brand { display: none; }
+
+  .rail-toggle {
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--n-muted);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .rail-toggle:hover { background: var(--n-hover); border-color: var(--n-rule); color: var(--n-ink); }
+  .rail-toggle svg { width: 15px; height: 15px; stroke: currentColor; stroke-width: 1.7; fill: none; }
+
+  .rail-nav {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px 9px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .rail-section-label {
+    font-size: 9.5px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--n-muted);
+    padding: 10px 8px 4px;
+  }
+  .nav-item {
+    width: 100%;
+    height: 36px;
+    padding: 0 10px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--n-body);
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    transition: background 0.12s, color 0.12s;
+  }
+  .app.rail-collapsed .nav-item { justify-content: center; padding: 0; }
+  .nav-item svg { width: 16px; height: 16px; stroke: currentColor; stroke-width: 1.6; fill: none; flex-shrink: 0; }
+  .nav-item:hover { background: var(--n-hover); color: var(--n-ink); }
+  .nav-item.active {
+    background: var(--tiffany-100);
+    color: var(--tiffany-700);
+    font-weight: 600;
+  }
+  .nav-label { flex: 1; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .nav-badge {
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--n-hover);
+    color: var(--n-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .nav-item.active .nav-badge { background: var(--n-raised); color: var(--tiffany-700); }
+
+  .rail-foot {
+    padding: 10px 9px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  /* ── BUTTONS & TAGS (Borderless + Soft Elevation) ───────── */
+  .btn {
+    background: var(--n-raised);
+    color: var(--n-body);
+    border: none;
+    box-shadow: var(--elev-1);
+    border-radius: var(--radius-sm);
+    padding: 5.5px 11px;
+    font-size: 11.5px;
+    font-weight: 500;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: background 0.12s, color 0.12s;
+    user-select: none;
+    white-space: nowrap;
+  }
+  .btn svg { width: 13px; height: 13px; stroke: currentColor; stroke-width: 1.6; fill: none; flex-shrink: 0; }
+  .btn:hover { background: var(--n-hover); color: var(--n-ink); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-primary { background: var(--tiffany-600); color: var(--on-primary); box-shadow: none; }
+  .btn-primary:hover { filter: brightness(0.92); color: var(--on-primary); }
+  .btn-soft { background: var(--tiffany-100); color: var(--tiffany-700); box-shadow: none; }
+  .btn-soft:hover { background: var(--tiffany-200); color: var(--tiffany-700); }
+  .btn-danger { background: var(--danger); color: #fff; box-shadow: none; }
+  .btn-danger:hover { background: #961e18; color: #fff; }
+  .btn-danger-soft { background: var(--danger-bg); color: var(--danger); box-shadow: none; }
+  .btn-danger-soft:hover { background: var(--danger-bg-strong); }
+  .btn-xs { padding: 3.5px 8px; font-size: 11px; }
+
+  .tags { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+  .tag {
+    font-size: 10px;
+    font-weight: 500;
+    padding: 2px 7px;
+    border-radius: 999px;
+    border: none;
+    background: var(--n-hover);
+    color: var(--n-secondary);
+    white-space: nowrap;
+  }
+  .tag.keep { color: var(--tiffany-700); background: var(--tiffany-100); }
+  .tag.info { color: var(--info-fg); background: var(--info-bg); }
+  .tag.warn { color: var(--warning); background: var(--warning-bg); }
+  .tag.del { color: var(--danger); background: var(--danger-bg); }
+
+  /* ── MAIN WORKSPACE ─────────────────────────────────────── */
+  .main-wrap {
+    display: flex;
+    flex-direction: column;
+    height: calc(100vh / var(--ui-scale));
+    overflow: hidden;
+    background: var(--n-page);
+    min-width: 0;
+  }
+
+  .kpi-strip {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    background: var(--n-surface);
+    flex-shrink: 0;
+  }
+  .kpi {
+    padding: 10px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .kpi-label { font-size: 10.5px; color: var(--n-muted); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .kpi-val { font-size: 17px; font-weight: 650; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .kpi-sub { font-size: 10.5px; color: var(--n-muted); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .storage-banner {
+    padding: 6px 18px 9px;
+    background: var(--n-surface);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .storage-banner-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 11px;
+  }
+  .legend { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; color: var(--n-body); }
+  .legend-item { display: inline-flex; align-items: center; gap: 5px; font-variant-numeric: tabular-nums; }
+  .swatch { width: 8px; height: 8px; border-radius: 2.5px; display: inline-block; }
+  .stacked-bar {
+    height: 5px;
+    border-radius: 999px;
+    background: var(--n-hover);
+    overflow: hidden;
+    display: flex;
+  }
+  .seg-base { background: var(--tiffany-600); transition: width 0.25s ease; }
+  .seg-reclaim { background: var(--honey-marker); transition: width 0.25s ease; }
+  .seg-selected { background: var(--danger-soft); transition: width 0.25s ease; }
+
+  .toolbar {
+    padding: 0 18px;
+    min-height: 40px;
+    background: var(--n-surface);
+    box-shadow: 0 1px 0 var(--n-rule);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+    z-index: 4;
+  }
+  .tabs { display: flex; min-height: 40px; gap: 4px; flex-wrap: wrap; }
+  .tab {
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    padding: 0 10px;
+    font-size: 12px;
+    font-weight: 450;
+    color: var(--n-muted);
+    cursor: pointer;
+  }
+  .tab:hover { color: var(--n-ink); }
+  .tab.active { color: var(--tiffany-600); border-bottom-color: var(--tiffany-600); font-weight: 600; }
+
+  .toolbar-right { display: flex; align-items: center; gap: 6px; }
+  .chip {
+    background: var(--n-hover);
+    color: var(--n-body);
+    border: none;
+    border-radius: var(--radius-sm);
+    padding: 3.5px 8px;
+    font-size: 11px;
+    cursor: pointer;
+  }
+  .chip:hover { background: var(--tiffany-100); color: var(--tiffany-700); }
+
+  .search-input {
+    border: none;
+    border-radius: var(--radius-sm);
+    padding: 5px 10px;
+    font-size: 11.5px;
+    color: var(--n-ink);
+    background: var(--n-hover);
+    width: 175px;
+    outline: none;
+  }
+  .search-input:focus { background: var(--n-raised); box-shadow: var(--elev-1); }
+
+  /* ── VIEW CONTAINERS ────────────────────────────────────── */
+  .view-container {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .page-scroll {
+    flex: 1;
+    width: 100%;
+    overflow-y: auto;
+    padding: 22px 26px 96px;
+  }
+  .page-center {
+    width: 100%;
+    max-width: 880px;
+    margin: 0 auto;
+  }
+  .page-center-wide {
+    width: 100%;
+    max-width: 1260px;
+    margin: 0 auto;
+  }
+
+  /* ── RESIZABLE 3-COLUMN VAULT SHELL ─────────────────────── */
+  .vault-shell {
+    flex: 1;
+    display: grid;
+    grid-template-columns: var(--left-pane-w) 5px minmax(320px, 1fr) 5px var(--right-pane-w);
+    height: 100%;
+    overflow: hidden;
+  }
+
+  .splitter-v {
+    background: transparent;
+    cursor: col-resize;
+    position: relative;
+    transition: background 0.14s;
+  }
+  .splitter-v::after {
+    content: "";
+    position: absolute;
+    inset: 0 -3px;
+  }
+  .splitter-v:hover, .splitter-v.dragging { background: var(--tiffany-300); }
+
+  .splitter-h {
+    height: 5px;
+    background: transparent;
+    cursor: row-resize;
+    position: relative;
+    flex-shrink: 0;
+    transition: background 0.14s;
+  }
+  .splitter-h::after {
+    content: "";
+    position: absolute;
+    inset: -3px 0;
+  }
+  .splitter-h:hover, .splitter-h.dragging { background: var(--tiffany-300); }
+
+  .pane-head {
+    padding: 10px 13px 6px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--n-muted);
+    background: transparent;
+    flex-shrink: 0;
+  }
+
+  /* Column 1: Compact Generation List (No left border stripe — soft elevated active pill) */
+  .vault-list-pane {
+    background: var(--n-page);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    min-width: 0;
+    contain: layout style paint;
+  }
+  .vault-list-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 4px 8px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .list-row {
+    width: 100%;
+    text-align: left;
+    background: transparent;
+    border: none;
+    border-radius: 9px;
+    padding: 8px 10px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    transition: background 0.12s;
+  }
+  .list-row:hover { background: var(--n-hover); }
+  .list-row.active {
+    background: var(--n-raised);
+    box-shadow: var(--elev-1);
+  }
+  .list-row.selected { background: var(--danger-bg); }
+  .list-row.active.selected { background: var(--danger-bg); box-shadow: var(--elev-1); }
+  .list-row-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .list-row-num {
+    font-size: 12.5px;
+    font-weight: 650;
+    color: var(--n-ink);
+    font-variant-numeric: tabular-nums;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--n-hover-border); flex-shrink: 0; }
+  .status-dot.current { background: var(--tiffany-600); }
+  .status-dot.booted { background: var(--info); }
+  .status-dot.selected { background: var(--danger); }
+  .list-row-meta { display: flex; justify-content: space-between; font-size: 10px; color: var(--n-muted); font-variant-numeric: tabular-nums; }
+
+  /* Column 2: Center Column (Vault Stage TOP + 3-Card Compare Dock BOTTOM) */
+  .vault-center-col {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow: hidden;
+    min-width: 0;
+  }
+
+  /* Fast 2D-composited Time Machine Stack (60fps even on WebKitGTK software renderer!) */
+  .vault-stage {
+    flex: 1;
+    min-height: 240px;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    user-select: none;
+    background: var(--n-canvas);
+    contain: layout style paint;
+  }
+
+  .vault-stack {
+    position: relative;
+    width: min(70%, calc(100% - 76px));
+    min-width: min(320px, calc(100% - 76px));
+    max-width: 780px;
+    height: min(68%, calc(100% - 94px));
+    min-height: 244px;
+    max-height: 440px;
+    margin-top: 34px;
+    margin-right: 22px;
+  }
+
+  .vault-card {
+    position: absolute;
+    inset: 0;
+    background: var(--n-raised);
+    border: none;
+    border-radius: var(--radius-lg);
+    box-shadow: var(--elev-2);
+    display: none;
+    flex-direction: column;
+    overflow: hidden;
+    contain: layout style paint;
+    backface-visibility: hidden;
+    transition: transform var(--anim-speed) cubic-bezier(0.25, 0.9, 0.3, 1), opacity var(--anim-speed) cubic-bezier(0.25, 0.9, 0.3, 1);
+    transform-origin: center top;
+  }
+  .vault-card.is-mounted { display: flex; }
+  .vault-card.is-active { cursor: default; }
+  .vault-card.is-behind { cursor: pointer; }
+  .vault-card.selected { background: var(--danger-bg); }
+
+  /* Store Bloat Treemap */
+  .treemap {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    width: 100%;
+  }
+  .tree-tile {
+    border: none;
+    border-radius: 8px;
+    padding: 8px 10px;
+    text-align: left;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 4px;
+    min-height: 58px;
+    min-width: 112px;
+    transition: filter 0.12s;
+    overflow: hidden;
+  }
+  .tree-tile:hover { filter: brightness(0.96); }
+  .tree-tile-name {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--n-ink);
+    word-break: break-word;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .tree-tile-sz { font-size: 10.5px; color: var(--n-secondary); font-variant-numeric: tabular-nums; }
+
+  .vault-card-head {
+    padding: 12px 16px;
+    background: var(--n-surface);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .vault-card.selected .vault-card-head { background: var(--danger-bg-strong); }
+  .vault-card.is-current .vault-card-head { background: var(--tiffany-50); }
+  .vault-num-wrap { display: flex; align-items: baseline; gap: 7px; flex-wrap: wrap; }
+  .vault-num { font-size: 18px; font-weight: 700; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+  .vault-date { font-size: 10.5px; color: var(--n-muted); font-variant-numeric: tabular-nums; }
+
+  .vault-card-body {
+    padding: 11px 15px;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+  .vault-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--n-ink);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    word-break: break-word;
+  }
+  .vault-store {
+    font-size: 10px;
+    color: var(--n-muted);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    margin-top: -7px;
+  }
+  .vault-metrics { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; }
+  .metric-box {
+    background: var(--n-page);
+    border: none;
+    border-radius: 7px;
+    padding: 6px 10px;
+    display: flex;
+    flex-direction: column;
+  }
+  .metric-k { font-size: 10px; color: var(--n-muted); }
+  .metric-v { font-size: 12px; font-weight: 600; color: var(--n-ink); font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .vault-card-foot {
+    padding: 10px 16px;
+    background: var(--n-surface);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .vault-card.selected .vault-card-foot { background: var(--danger-bg-strong); }
+
+  .time-rail {
+    position: absolute;
+    right: 8px;
+    top: 14px;
+    bottom: 54px;
+    width: 40px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 3px;
+    z-index: 20;
+  }
+  .tick-btn {
+    border: none;
+    background: transparent;
+    padding: 2px 0;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px;
+    width: 100%;
+  }
+  .tick-label { font-size: 9px; color: var(--n-muted); opacity: 0; pointer-events: none; font-variant-numeric: tabular-nums; }
+  .tick-bar { height: 2px; width: 10px; border-radius: 99px; background: var(--n-hover-border); transition: width 0.14s ease; }
+  .tick-btn:hover .tick-bar { width: 18px; background: var(--tiffany-400); }
+  .tick-btn:hover .tick-label { opacity: 1; color: var(--n-ink); }
+  .tick-btn.active .tick-bar { width: 22px; height: 3px; background: var(--tiffany-600); }
+  .tick-btn.active .tick-label { opacity: 1; color: var(--tiffany-700); font-weight: 600; }
+  .tick-btn.is-current .tick-bar { background: var(--tiffany-400); }
+  .tick-btn.is-booted .tick-bar { background: var(--info); }
+  .tick-btn.is-selected .tick-bar { background: var(--danger-soft); }
+
+  .vault-controls {
+    position: absolute;
+    bottom: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--n-raised);
+    border: none;
+    box-shadow: var(--elev-2);
+    border-radius: 999px;
+    padding: 4px 8px;
+    z-index: 25;
+  }
+  .vault-pos { font-size: 11px; color: var(--n-secondary); padding: 0 5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .vault-nav-btn {
+    border: none;
+    background: var(--n-hover);
+    color: var(--n-body);
+    border-radius: 999px;
+    padding: 3.5px 10px;
+    font-size: 11px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .vault-nav-btn:hover:not(:disabled) { background: var(--tiffany-100); color: var(--tiffany-700); }
+  .vault-nav-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+  /* ── BOTTOM 3-CARD COMPARISON DOCK ──────────────────────── */
+  .compare-dock {
+    height: var(--compare-h);
+    background: var(--n-surface);
+    box-shadow: 0 -1px 0 var(--n-rule);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+  .compare-dock.empty { height: 42px; }
+  .compare-dock-head {
+    padding: 7px 12px;
+    background: transparent;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .compare-cols {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 8px;
+    padding: 0 10px 10px;
+    overflow-y: auto;
+    min-height: 0;
+  }
+  .compare-col {
+    background: var(--n-raised);
+    box-shadow: var(--elev-1);
+    border: none;
+    border-radius: var(--radius-md);
+    padding: 9px 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    overflow-y: auto;
+  }
+  .compare-col.placeholder {
+    align-items: center;
+    justify-content: center;
+    color: var(--n-muted);
+    font-size: 11px;
+    background: var(--n-page);
+    box-shadow: none;
+    text-align: center;
+    padding: 12px;
+  }
+  .compare-col-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .compare-kv {
+    display: grid;
+    grid-template-columns: 56px 1fr;
+    gap: 3px 6px;
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+  }
+  .compare-kv .k { color: var(--n-muted); }
+  .compare-kv .v { color: var(--n-ink); word-break: break-word; overflow-wrap: anywhere; font-weight: 500; }
+
+  /* Column 3: Live Details Pane */
+  .vault-detail-pane {
+    background: var(--n-raised);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    min-width: 0;
+    contain: layout style paint;
+  }
+  .detail-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 13px 14px 86px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .detail-header { display: flex; flex-direction: column; gap: 4px; }
+  .detail-title-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .detail-num { font-size: 16.5px; font-weight: 700; letter-spacing: -0.02em; }
+  .detail-sub { font-size: 11px; color: var(--n-muted); }
+  .detail-kv {
+    display: grid;
+    grid-template-columns: 78px 1fr;
+    gap: 5px 8px;
+    font-size: 11px;
+    padding: 10px 11px;
+    background: var(--n-page);
+    border: none;
+    border-radius: 9px;
+  }
+  .detail-kv .k { color: var(--n-muted); }
+  .detail-kv .v { color: var(--n-ink); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.5px; word-break: break-word; overflow-wrap: anywhere; }
+  .detail-actions { display: flex; flex-wrap: wrap; gap: 5px; }
+
+  .pane-tabs { display: flex; gap: 4px; padding-bottom: 4px; }
+  .pane-tab {
+    border: none;
+    background: transparent;
+    border-radius: 7px;
+    padding: 4px 9px;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--n-muted);
+    cursor: pointer;
+  }
+  .pane-tab:hover { color: var(--n-ink); background: var(--n-hover); }
+  .pane-tab.active { background: var(--tiffany-100); color: var(--tiffany-700); }
+
+  .pane-list { display: flex; flex-direction: column; gap: 4px; }
+  .pane-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-size: 11.5px;
+    padding: 5.5px 8px;
+    border-radius: 7px;
+    background: var(--n-page);
+    border: none;
+  }
+  .pane-item:hover { background: var(--n-hover); }
+  .pane-item-name {
+    min-width: 0;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+    color: var(--n-body);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10.5px;
+  }
+  .pane-item-sz { font-size: 10.5px; font-weight: 600; color: var(--n-ink); font-variant-numeric: tabular-nums; flex-shrink: 0; }
+
+  .mini-bar-wrap { display: flex; flex-direction: column; gap: 3px; }
+  .mini-bar-labels { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--n-muted); font-variant-numeric: tabular-nums; }
+  .mini-bar { height: 5px; border-radius: 999px; background: var(--n-hover); overflow: hidden; display: flex; }
+  .mini-shared { background: var(--tiffany-200); }
+  .mini-unique { background: var(--honey-marker); }
+  .selected .mini-unique { background: var(--danger-soft); }
+
+  /* Grid Mode & Full-Page Views (Borderless cards with gentle elevation) */
+  .gen-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 14px; }
+  .gen-card {
+    border: none;
+    box-shadow: var(--elev-1);
+    border-radius: var(--radius-md);
+    background: var(--n-raised);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .gen-card.selected { background: var(--danger-bg); }
+  .gen-head {
+    padding: 10px 13px;
+    background: var(--n-surface);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .gen-card.selected .gen-head { background: var(--danger-bg-strong); }
+  .gen-card.is-current .gen-head { background: var(--tiffany-50); }
+  .gen-body { padding: 11px 13px; display: flex; flex-direction: column; gap: 7px; flex: 1; }
+  .gen-actions {
+    padding: 9px 13px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: var(--n-surface);
+  }
+
+  .section-card {
+    background: var(--n-raised);
+    border: none;
+    box-shadow: var(--elev-1);
+    border-radius: var(--radius-md);
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .section-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--n-muted);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .policy-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; }
+  .field-label { display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: var(--n-muted); }
+  .field-input {
+    border: none;
+    border-radius: 7px;
+    padding: 6px 9px;
+    font-size: 12px;
+    color: var(--n-ink);
+    background: var(--n-hover);
+    outline: none;
+  }
+  .field-input:focus { background: var(--n-raised); box-shadow: var(--elev-1); }
+
+  .del-check-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--n-secondary);
+    cursor: pointer;
+    user-select: none;
+  }
+  .selected .del-check-label { color: var(--danger); }
+  .del-check-label input { accent-color: var(--danger); width: 14px; height: 14px; cursor: pointer; }
+  .protected-note { font-size: 11px; color: var(--tiffany-600); font-weight: 500; }
+
+  .pill-wrap { display: flex; flex-wrap: wrap; gap: 4px; }
+  .mono-pill {
+    font-size: 10.5px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    padding: 2.5px 7px;
+    border-radius: 6px;
+    border: none;
+    background: var(--n-hover);
+    color: var(--n-body);
+  }
+  .mono-pill.added { background: var(--tiffany-100); color: var(--tiffany-700); }
+  .mono-pill.removed { background: var(--danger-bg); color: var(--danger); }
+
+  .pkg-list {
+    max-height: 250px;
+    overflow-y: auto;
+    border: none;
+    border-radius: 9px;
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    background: var(--n-page);
+  }
+  .pkg-row { display: flex; justify-content: space-between; gap: 10px; font-size: 11.5px; padding: 4px 6px; border-radius: 5px; }
+  .pkg-row:hover { background: var(--n-hover); }
+
+  .kv-table {
+    display: grid;
+    grid-template-columns: 140px 1fr;
+    gap: 6px 12px;
+    font-size: 11.5px;
+    border: none;
+    border-radius: 9px;
+    padding: 12px 14px;
+    background: var(--n-page);
+  }
+  .kv-k { color: var(--n-muted); font-weight: 500; }
+  .kv-v { color: var(--n-ink); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; word-break: break-all; }
+
+  /* Floating verification bar */
+  .verify-bar {
+    position: fixed;
+    bottom: 14px;
+    left: calc(var(--rail-w) + 16px);
+    right: 16px;
+    z-index: 45;
+    background: var(--inv-bg);
+    color: var(--inv-fg);
+    border-radius: var(--radius-md);
+    padding: 9px 14px;
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    box-shadow: var(--elev-active);
+  }
+  .verify-bar.open { display: flex; }
+  .verify-bar .btn { background: var(--inv-btn-bg); color: var(--inv-fg); box-shadow: none; }
+  .verify-bar .btn-danger { background: var(--danger); color: #fff; }
+  .verify-check { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; color: var(--inv-muted); cursor: pointer; }
+  .verify-check input { accent-color: var(--tiffany-400); }
+
+  /* Modals */
+  .modal-bg {
+    position: fixed; inset: 0; z-index: 60;
+    background: rgba(29, 29, 31, 0.34);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+  .modal-bg.open { display: flex; }
+  .modal-card {
+    background: var(--n-raised);
+    border: none;
+    border-radius: var(--radius-lg);
+    width: 100%;
+    max-width: 480px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+    box-shadow: var(--elev-active);
+  }
+  .inspector-card {
+    background: var(--n-raised);
+    border: none;
+    border-radius: var(--radius-lg);
+    width: 100%;
+    max-width: 840px;
+    max-height: 86vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: var(--elev-active);
+  }
+  .inspector-head { padding: 14px 18px; background: var(--n-surface); display: flex; justify-content: space-between; align-items: center; }
+  .inspector-body { flex: 1; overflow-y: auto; padding: 16px 18px; display: flex; flex-direction: column; gap: 14px; }
+  .inspector-foot { padding: 12px 18px; background: var(--n-surface); display: flex; justify-content: space-between; align-items: center; }
+
+  .toast {
+    position: fixed;
+    top: 14px;
+    right: 16px;
+    z-index: 80;
+    background: var(--inv-bg);
+    color: var(--inv-fg);
+    box-shadow: var(--elev-2);
+    padding: 8px 13px;
+    border-radius: 8px;
+    font-size: 12px;
+    display: none;
+  }
+  .toast.open { display: block; }
+  .empty-state { margin: auto; text-align: center; color: var(--n-muted); padding: 40px; }
+
+  /* Global Context Menu */
+  .ctx-menu {
+    position: fixed;
+    z-index: 95;
+    min-width: 206px;
+    background: var(--n-raised);
+    box-shadow: var(--elev-active);
+    border-radius: 10px;
+    padding: 5px;
+    display: none;
+    flex-direction: column;
+    gap: 2px;
+    user-select: none;
+  }
+  .ctx-menu.open { display: flex; }
+  .ctx-head {
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--n-muted);
+    padding: 4px 9px 3px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 240px;
+  }
+  .ctx-sep { height: 1px; background: var(--n-rule); margin: 3px 6px; }
+  .ctx-item {
+    border: none;
+    background: transparent;
+    color: var(--n-body);
+    font-size: 12px;
+    font-weight: 450;
+    text-align: left;
+    padding: 6px 9px;
+    border-radius: 6px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .ctx-item:hover { background: var(--n-hover); color: var(--n-ink); }
+  .ctx-item.danger { color: var(--danger); }
+  .ctx-item.danger:hover { background: var(--danger-bg); }
+  .ctx-item:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* Welcome Modal Grid */
+  .welcome-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 10px;
+  }
+  .welcome-item {
+    background: var(--n-page);
+    border-radius: 10px;
+    padding: 12px 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .welcome-item strong { font-size: 12.5px; color: var(--n-ink); }
+  .welcome-item span { font-size: 11.5px; color: var(--n-secondary); line-height: 1.45; }
+</style>
+</head>
+<body>
+<div class="app" id="app-shell">
+  <!-- Collapsible Main Navigation Left Rail -->
+  <nav class="nav-rail">
+    <div class="rail-head">
+      <div class="brand">
+        <div class="brand-mark">
+          <svg viewBox="0 0 64 64"><rect x="0" y="0" width="64" height="64" fill="#141517"/><g fill="none" stroke="#ffffff" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"><path d="M31 21 L22.5 26.5 L22.5 37.5 L31 43"/><line x1="25" y1="25" x2="17" y2="14"/><polyline points="12.5,19 19,17 22,11.5"/><line x1="22.5" y1="32" x2="11" y2="32"/><polyline points="15.5,26.5 12,32 15.5,37.5"/><line x1="25" y1="39" x2="17" y2="50"/><polyline points="12.5,45 19,47 22,52.5"/></g><path fill="#ffffff" fill-rule="evenodd" d="M33 11 L36.4 11 L37.6 16.2 A16.5 16.5 0 0 1 42.2 18.2 L46.6 15.2 L50.8 19.4 L47.8 23.8 A16.5 16.5 0 0 1 49.8 28.6 L55 29.8 L55 34.2 L49.8 35.4 A16.5 16.5 0 0 1 47.8 40.2 L50.8 44.6 L46.6 48.8 L42.2 45.8 A16.5 16.5 0 0 1 37.6 47.8 L36.4 53 L33 53 Z M33 23.5 A8.5 8.5 0 0 1 33 40.5 Z"/></svg>
+        </div>
+        <span class="brand-text">NixCtrl</span>
+      </div>
+      <button class="rail-toggle" onclick="toggleRail()" title="Collapse / Expand Navigation">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+      </button>
+    </div>
+
+    <div class="rail-nav">
+      <div class="rail-section-label">Generations</div>
+      <button class="nav-item active" data-section="vault" onclick="setSection('vault')" title="Time Vault">
+        <svg viewBox="0 0 24 24"><rect x="4" y="9" width="16" height="11" rx="2"/><path d="M7 9V6a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v3"/></svg>
+        <span class="nav-label">Time Vault</span>
+        <span class="nav-badge" id="nav-gen-count">-</span>
+      </button>
+      <button class="nav-item" data-section="grid" onclick="setSection('grid')" title="All Generations Grid">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        <span class="nav-label">Grid View</span>
+      </button>
+
+      <div class="rail-section-label">Storage &amp; Control</div>
+      <button class="nav-item" data-section="gcroots" onclick="setSection('gcroots')" title="GC Roots Explorer">
+        <svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+        <span class="nav-label">GC Roots</span>
+        <span class="nav-badge" id="nav-roots-count">-</span>
+      </button>
+      <button class="nav-item" data-section="automation" onclick="setSection('automation')" title="Retention & Automation">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>
+        <span class="nav-label">Automation</span>
+        <span class="nav-badge" id="nav-auto-count">-</span>
+      </button>
+      <button class="nav-item" data-section="disk" onclick="setSection('disk')" title="Disk, GC & Store Optimise">
+        <svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+        <span class="nav-label">Disk &amp; Store</span>
+        <span class="nav-badge" id="nav-boot-pct">-</span>
+      </button>
+      <button class="nav-item" data-section="health" onclick="setSection('health')" title="Boot & Service Health">
+        <svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        <span class="nav-label">Health</span>
+        <span class="nav-badge" id="nav-health-badge">-</span>
+      </button>
+      <button class="nav-item" data-section="flakes" onclick="setSection('flakes')" title="Flakes & NixOS Config">
+        <svg viewBox="0 0 24 24"><path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07"/></svg>
+        <span class="nav-label">Flakes &amp; Config</span>
+      </button>
+      <button class="nav-item" data-section="mcp" onclick="setSection('mcp')" title="MCP Server">
+        <svg viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+        <span class="nav-label">MCP Server</span>
+      </button>
+      <button class="nav-item" data-section="settings" onclick="setSection('settings')" title="Appearance, defaults, and About NixCtrl">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span class="nav-label">Settings</span>
+      </button>
+      <button class="nav-item" data-section="help" onclick="setSection('help')" title="Documentation, shortcuts, and NixOS storage guide">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        <span class="nav-label">Help &amp; Docs</span>
+      </button>
+    </div>
+
+    <div class="rail-foot">
+      <button class="btn btn-primary" style="width:100%;" id="btn-refresh" onclick="refreshAll()" title="Refresh Generations">
+        <svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+        <span class="rail-foot-text">Refresh</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Main Workspace -->
+  <div class="main-wrap">
+    <div class="kpi-strip">
+      <div class="kpi" title="Exact deduplicated space occupied by all NixOS &amp; user generations combined (shared store paths are counted once)">
+        <span class="kpi-label">Generations Space</span>
+        <span class="kpi-val" id="kpi-total-space">-</span>
+        <span class="kpi-sub" id="kpi-counts">deduplicated on disk</span>
+      </div>
+      <div class="kpi" title="Exact disk space held exclusively by non-protected old generations that can be freed after deleting + running GC">
+        <span class="kpi-label">Total Reclaimable</span>
+        <span class="kpi-val" id="kpi-reclaimable" style="color:var(--warning);">-</span>
+        <span class="kpi-sub" id="kpi-reclaim-sub">from old generations</span>
+      </div>
+      <div class="kpi" title="Live estimate of exact disk space that will be freed by deleting your currently marked generations + running GC">
+        <span class="kpi-label">Selected to Free</span>
+        <span class="kpi-val" id="kpi-will-free" style="color:var(--danger);">0 B</span>
+        <span class="kpi-sub" id="kpi-selected-sub">0 generations marked</span>
+      </div>
+      <div class="kpi" title="Available free space on /nix/store and /boot partition usage">
+        <span class="kpi-label">Store &amp; /boot Free</span>
+        <span class="kpi-val" id="kpi-avail">-</span>
+        <span class="kpi-sub" id="kpi-boot-sub">/boot: -</span>
+      </div>
+    </div>
+
+    <div class="storage-banner">
+      <div class="storage-banner-top">
+        <div class="legend">
+          <span class="legend-item" title="Store paths referenced by Current, Booted, or Pinned generations — cannot be freed"><span class="swatch" style="background:var(--tiffany-600);"></span>Protected Base: <strong id="leg-base">-</strong></span>
+          <span class="legend-item" title="Store paths held only by older non-protected generations"><span class="swatch" style="background:var(--honey-marker);"></span>Reclaimable: <strong id="leg-reclaim">-</strong></span>
+          <span class="legend-item" title="Exact space that will be freed once your marked generations are deleted and GC runs"><span class="swatch" style="background:var(--danger-soft);"></span>Will Free: <strong id="leg-selected">0 B</strong></span>
+        </div>
+        <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;" id="quick-presets-bar">
+          <button class="chip" onclick="selectKeepLast(3)" title="Mark all generations except the 3 newest (never marks protected)">Keep 3</button>
+          <button class="chip" onclick="selectKeepLast(5)" title="Mark all generations except the 5 newest (never marks protected)">Keep 5</button>
+          <button class="chip" onclick="selectOlderThan(7)" title="Mark all non-protected generations older than 7 days">&gt;7d</button>
+          <button class="chip" onclick="selectAllRemovable()" title="Select every generation in this view except Current, Booted, and Pinned">Select All Except Current</button>
+          <button class="chip" id="btn-unselect-all" onclick="clearSelection()" title="Clear all marked generations">Unselect All</button>
+        </div>
+      </div>
+      <div class="stacked-bar">
+        <div class="seg-base" id="bar-base" style="width:0%"></div>
+        <div class="seg-reclaim" id="bar-reclaim" style="width:0%"></div>
+        <div class="seg-selected" id="bar-selected" style="width:0%"></div>
+      </div>
+    </div>
+
+    <div class="toolbar" id="gen-toolbar">
+      <div class="tabs">
+        <button class="tab active" data-tab="system" onclick="setTab('system')">System</button>
+        <button class="tab" data-tab="user" onclick="setTab('user')">User Profile</button>
+        <button class="tab" id="tab-hm" data-tab="home-manager" onclick="setTab('home-manager')" style="display:none;">Home Manager</button>
+        <button class="tab" data-tab="all" onclick="setTab('all')">All</button>
+        <button class="tab" data-tab="selected" onclick="setTab('selected')">Marked (<span id="tab-sel-count">0</span>)</button>
+      </div>
+      <div class="toolbar-right">
+        <input type="text" class="search-input" id="search-box" placeholder="Filter #num, kernel, note..." oninput="onFilterChange()" />
+      </div>
+    </div>
+
+    <div class="view-container" id="view-container"></div>
+  </div>
+</div>
+
+<!-- Floating Verification Bar -->
+<div class="verify-bar" id="verify-bar">
+  <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+    <strong id="verify-summary" style="font-size:12.5px;">0 generations marked</strong>
+    <label class="verify-check"><input type="checkbox" id="opt-update-boot" checked /><span>Update boot menu</span></label>
+    <label class="verify-check"><input type="checkbox" id="opt-run-gc" checked /><span>Run GC after delete</span></label>
+    <label class="verify-check"><input type="checkbox" id="opt-human-confirmed" onchange="updateVerifyBar()" /><span>I verified these removals</span></label>
+  </div>
+  <div style="display:flex;gap:8px;">
+    <button class="btn btn-xs" onclick="clearSelection()">Clear</button>
+    <button class="btn btn-xs btn-danger" id="btn-delete-exec" disabled onclick="openDeleteModal()">Delete Selected</button>
+  </div>
+</div>
+
+<!-- Inspector Modal -->
+<div class="modal-bg" id="inspector-modal" onclick="if(event.target===this) closeModal('inspector-modal')">
+  <div class="inspector-card">
+    <div class="inspector-head">
+      <div>
+        <strong id="insp-title" style="font-size:14.5px;">Generation Details</strong>
+        <div id="insp-subtitle" style="font-size:11.5px;color:var(--n-muted);"></div>
+      </div>
+      <button class="btn btn-xs" onclick="closeModal('inspector-modal')">Close</button>
+    </div>
+    <div class="inspector-body" id="insp-body"></div>
+    <div class="inspector-foot" id="insp-foot"></div>
+  </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal-bg" id="delete-modal" onclick="if(event.target===this) closeModal('delete-modal')">
+  <div class="modal-card">
+    <strong style="font-size:14.5px;">Confirm Generation Deletion</strong>
+    <p style="font-size:12px;color:var(--n-body);" id="del-modal-desc"></p>
+    <div class="pkg-list" id="del-modal-list" style="max-height:170px;"></div>
+    <p style="font-size:11px;color:var(--n-muted);">System profile changes will prompt for administrator authentication via <code>pkexec</code>.</p>
+    <div style="display:flex;justify-content:flex-end;gap:8px;">
+      <button class="btn" onclick="closeModal('delete-modal')">Cancel</button>
+      <button class="btn btn-danger" id="btn-confirm-del" onclick="executeDelete()">Delete Generations</button>
+    </div>
+  </div>
+</div>
+
+<!-- Guided Rollback / Switch Preview Modal -->
+<div class="modal-bg" id="switch-modal" onclick="if(event.target===this) closeModal('switch-modal')">
+  <div class="modal-card" style="max-width:560px;">
+    <strong style="font-size:15px;" id="switch-modal-title">Rollback &amp; Switch Preview</strong>
+    <p style="font-size:12px;color:var(--n-body);" id="switch-modal-desc"></p>
+    <div id="switch-diff-preview" style="display:flex;flex-direction:column;gap:6px;"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button class="btn btn-xs" id="btn-mode-boot" onclick="setSwitchMode('boot')">Apply on Next Boot (Safest)</button>
+      <button class="btn btn-xs" id="btn-mode-switch" onclick="setSwitchMode('switch')">Switch Immediately</button>
+    </div>
+    <label class="verify-check" style="color:var(--n-body);">
+      <input type="checkbox" id="switch-confirm-check" />
+      <span>I confirm switching the NixOS system generation (requires pkexec)</span>
+    </label>
+    <div style="display:flex;justify-content:flex-end;gap:8px;">
+      <button class="btn" onclick="closeModal('switch-modal')">Cancel</button>
+      <button class="btn btn-primary" id="btn-confirm-switch" onclick="executeSwitch()">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<!-- Command Output Modal -->
+<div class="modal-bg" id="output-modal" onclick="if(event.target===this) closeModal('output-modal')">
+  <div class="modal-card" style="max-width:620px;">
+    <strong style="font-size:14.5px;" id="output-modal-title">Operation Output</strong>
+    <pre class="pkg-list" id="output-modal-body" style="max-height:300px;font-size:11px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;"></pre>
+    <div style="display:flex;justify-content:flex-end;">
+      <button class="btn" onclick="closeModal('output-modal')">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Welcome Screen Modal -->
+<div class="modal-bg" id="welcome-modal" onclick="if(event.target===this) dismissWelcome()">
+  <div class="modal-card" style="max-width:600px;padding:24px;">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <div class="brand-mark" style="width:42px;height:42px;border-radius:11px;">
+        <svg viewBox="0 0 64 64" style="width:42px;height:42px;"><rect x="0" y="0" width="64" height="64" fill="#141517"/><g fill="none" stroke="#ffffff" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"><path d="M31 21 L22.5 26.5 L22.5 37.5 L31 43"/><line x1="25" y1="25" x2="17" y2="14"/><polyline points="12.5,19 19,17 22,11.5"/><line x1="22.5" y1="32" x2="11" y2="32"/><polyline points="15.5,26.5 12,32 15.5,37.5"/><line x1="25" y1="39" x2="17" y2="50"/><polyline points="12.5,45 19,47 22,52.5"/></g><path fill="#ffffff" fill-rule="evenodd" d="M33 11 L36.4 11 L37.6 16.2 A16.5 16.5 0 0 1 42.2 18.2 L46.6 15.2 L50.8 19.4 L47.8 23.8 A16.5 16.5 0 0 1 49.8 28.6 L55 29.8 L55 34.2 L49.8 35.4 A16.5 16.5 0 0 1 47.8 40.2 L50.8 44.6 L46.6 48.8 L42.2 45.8 A16.5 16.5 0 0 1 37.6 47.8 L36.4 53 L33 53 Z M33 23.5 A8.5 8.5 0 0 1 33 40.5 Z"/></svg>
+      </div>
+      <div>
+        <strong style="font-size:17px;letter-spacing:-0.02em;">Welcome to NixCtrl</strong>
+        <div style="font-size:12px;color:var(--n-muted);">Calm, safe NixOS generation &amp; storage control · Teck Media Group LLC</div>
+      </div>
+    </div>
+    <div class="welcome-grid">
+      <div class="welcome-item">
+        <strong>Time Vault &amp; 3-Card Compare</strong>
+        <span>Scroll or use ↑/↓ arrows to glide through system &amp; user snapshots, inspect unique vs. shared space, and compare up to 3 side-by-side.</span>
+      </div>
+      <div class="welcome-item">
+        <strong>Safe Protection &amp; Pinning</strong>
+        <span>Current, Booted, and Pinned generations are always protected from manual deletion, bulk selection, and automated retention rules.</span>
+      </div>
+      <div class="welcome-item">
+        <strong>GC Roots &amp; Bloat Treemap</strong>
+        <span>Discover stale project <code>result</code> symlinks and the heaviest paths in <code>/nix/store</code>, and click any package to see <code>why-depends</code>.</span>
+      </div>
+      <div class="welcome-item">
+        <strong>Automation &amp; Right-Click Menu</strong>
+        <span>Auto-imports existing NixOS timers like <code>nix-gc.timer</code> to avoid conflicts. Right-click any card, row, or tile for quick actions.</span>
+      </div>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;">
+      <span style="font-size:11px;color:var(--n-muted);">Tip: Re-open this anytime from Help &amp; Docs.</span>
+      <button class="btn btn-primary" onclick="dismissWelcome()">Get Started</button>
+    </div>
+  </div>
+</div>
+
+<!-- Global Context Menu -->
+<div class="ctx-menu" id="ctx-menu"></div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let state = {
+  section: localStorage.getItem('nixctrl.defaultSection') || 'vault',
+  railCollapsed: localStorage.getItem('nixctrl.rail') === '1',
+  systemTheme: null,
+  settings: {
+    theme: localStorage.getItem('nixctrl.theme') || 'system',
+    accent: localStorage.getItem('nixctrl.accent') || 'tiffany',
+    density: localStorage.getItem('nixctrl.density') || 'comfortable',
+    motion: localStorage.getItem('nixctrl.motion') || 'smooth',
+    scalePct: Math.max(100, Math.min(500, parseInt(localStorage.getItem('nixctrl.scalePct') || '100', 10) || 100)),
+    contrast: localStorage.getItem('nixctrl.contrast') || 'standard',
+    focus: localStorage.getItem('nixctrl.focus') || 'standard',
+    defaultSection: localStorage.getItem('nixctrl.defaultSection') || 'vault',
+    defaultTab: localStorage.getItem('nixctrl.defaultTab') || 'system'
+  },
+  profiles: [],
+  generations: [],
+  store_stats: null,
+  boot_stats: null,
+  storage_summary: null,
+  gcroots: null,
+  bloat: null,
+  nixCache: null,
+  nixConfig: null,
+  timerLogs: null,
+  bootMenu: null,
+  health: null,
+  flakeReport: null,
+  flakePathInput: localStorage.getItem('nixctrl.flakePath') || '',
+  policyPreview: null,
+  reclaim_estimate: { reclaimable_bytes: 0, reclaimable_paths: 0, top_freed_paths: [] },
+  activeTab: localStorage.getItem('nixctrl.defaultTab') || 'system',
+  vaultIndex: 0,
+  vaultListKey: '',
+  vaultMountedList: [],
+  paneTab: 'unique',
+  detailCache: {},
+  diffCache: {},
+  selectedDelete: new Set(),
+  compareIds: [], // up to 3 generation ids
+  currentDetail: null,
+  detailTab: 'unique',
+  pendingSwitch: null
+};
+
+let wheelLock = 0;
+let wheelAccum = 0;
+let detailFetchTimer = null;
+let detailRenderTimer = null;
+let vaultDom = { cards: [], rows: [], ticks: [], newerBtn: null, olderBtn: null, posEl: null, prevIdx: -1 };
+
+const SCALE_STOPS = [100, 125, 150, 175, 200, 250, 300, 350, 400, 500];
+const SCALE_SNAP_MARGIN = 5; // +/- 5% wiggle room for soft lock
+
+function applyMagneticScale(rawVal) {
+  const v = Math.max(100, Math.min(500, Math.round(rawVal)));
+  for (const stop of SCALE_STOPS) {
+    if (Math.abs(v - stop) <= SCALE_SNAP_MARGIN) {
+      return { value: stop, snapped: true };
+    }
+  }
+  return { value: v, snapped: false };
+}
+
+function applySettings() {
+  const root = document.documentElement;
+  const s = state.settings;
+  let effectiveTheme = s.theme;
+  if (s.theme === 'system') {
+    if (state.systemTheme?.theme) {
+      effectiveTheme = state.systemTheme.theme;
+    } else {
+      effectiveTheme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    }
+  }
+  let effectiveAccent = s.accent;
+  if (s.accent === 'auto') {
+    effectiveAccent = state.systemTheme?.accent || 'nix';
+  }
+  const pct = Math.max(100, Math.min(500, Number(s.scalePct) || 100));
+  const factor = pct / 100;
+  root.style.setProperty('--ui-scale', String(factor));
+  root.setAttribute('data-zoomed', factor >= 1.45 ? 'high' : 'normal');
+  root.setAttribute('data-theme', effectiveTheme);
+  root.setAttribute('data-accent', effectiveAccent);
+  root.setAttribute('data-density', s.density);
+  root.setAttribute('data-motion', s.motion);
+  root.setAttribute('data-contrast', s.contrast);
+  root.setAttribute('data-focus', s.focus);
+
+  // Auto-collapse nav rail at very high zoom so content stays comfortable
+  if (factor >= 1.75) {
+    document.getElementById('app-shell')?.classList.add('rail-collapsed');
+  } else if (!state.railCollapsed) {
+    document.getElementById('app-shell')?.classList.remove('rail-collapsed');
+  }
+}
+
+async function syncSystemTheme() {
+  try {
+    const res = await fetch('/api/system-theme');
+    if (res.ok) {
+      state.systemTheme = await res.json();
+      applySettings();
+      if (state.section === 'settings') renderCurrentSection();
+    }
+  } catch (_) {}
+}
+
+// Restore persisted pane sizes & appearance
+(function restorePaneSizes() {
+  const root = document.documentElement;
+  const lw = localStorage.getItem('nixctrl.leftW');
+  const rw = localStorage.getItem('nixctrl.rightW');
+  const ch = localStorage.getItem('nixctrl.compareH');
+  if (lw) root.style.setProperty('--left-pane-w', lw + 'px');
+  if (rw) root.style.setProperty('--right-pane-w', rw + 'px');
+  if (ch) root.style.setProperty('--compare-h', ch + 'px');
+  if (state.railCollapsed) document.getElementById('app-shell').classList.add('rail-collapsed');
+  applySettings();
+  document.querySelectorAll('.nav-item').forEach(el => el.classList.toggle('active', el.dataset.section === state.section));
+  document.querySelectorAll('.tab').forEach(el => el.classList.toggle('active', el.dataset.tab === state.activeTab));
+  const isGenSec = state.section === 'vault' || state.section === 'grid';
+  document.getElementById('gen-toolbar').style.display = isGenSec ? 'flex' : 'none';
+  document.getElementById('quick-presets-bar').style.display = isGenSec ? 'flex' : 'none';
+})();
+
+function toggleRail() {
+  state.railCollapsed = !state.railCollapsed;
+  localStorage.setItem('nixctrl.rail', state.railCollapsed ? '1' : '0');
+  document.getElementById('app-shell').classList.toggle('rail-collapsed', state.railCollapsed);
+}
+
+function startResize(axis, which, e) {
+  e.preventDefault();
+  const el = e.currentTarget;
+  el.classList.add('dragging');
+  const startX = e.clientX;
+  const startY = e.clientY;
+  const root = document.documentElement;
+  const styles = getComputedStyle(root);
+  const origLeft = parseInt(styles.getPropertyValue('--left-pane-w'), 10) || 218;
+  const origRight = parseInt(styles.getPropertyValue('--right-pane-w'), 10) || 312;
+  const origCmp = parseInt(styles.getPropertyValue('--compare-h'), 10) || 210;
+
+  function onMove(ev) {
+    const z = (Number(state.settings.scalePct) || 100) / 100;
+    if (axis === 'x' && which === 'left') {
+      const next = Math.max(150, Math.min(360, origLeft + (ev.clientX - startX) / z));
+      root.style.setProperty('--left-pane-w', next + 'px');
+      localStorage.setItem('nixctrl.leftW', String(next));
+    } else if (axis === 'x' && which === 'right') {
+      const next = Math.max(220, Math.min(480, origRight - (ev.clientX - startX) / z));
+      root.style.setProperty('--right-pane-w', next + 'px');
+      localStorage.setItem('nixctrl.rightW', String(next));
+    } else if (axis === 'y' && which === 'compare') {
+      const next = Math.max(120, Math.min(420, origCmp - (ev.clientY - startY) / z));
+      root.style.setProperty('--compare-h', next + 'px');
+      localStorage.setItem('nixctrl.compareH', String(next));
+    }
+  }
+  function onUp() {
+    el.classList.remove('dragging');
+    window.removeEventListener('pointermove', onMove);
+    window.removeEventListener('pointerup', onUp);
+  }
+  window.addEventListener('pointermove', onMove);
+  window.addEventListener('pointerup', onUp);
+}
+
+function esc(v) {
+  return String(v == null ? '' : v)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function fmtBytes(b) {
+  if (b == null) return '-';
+  if (b === 0) return '0 B';
+  const gb = 1024 ** 3, mb = 1024 ** 2, kb = 1024;
+  if (b >= gb) return (b / gb).toFixed(2) + ' GiB';
+  if (b >= mb) return (b / mb).toFixed(1) + ' MiB';
+  if (b >= kb) return (b / kb).toFixed(0) + ' KiB';
+  return b + ' B';
+}
+
+function fmtDelta(d) {
+  if (d == null || Math.abs(d) < 1024 * 1024) return '';
+  return `${d > 0 ? '+' : '-'}${fmtBytes(Math.abs(d))}`;
+}
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('open');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('open'), 3000);
+}
+
+function copyText(text, label) {
+  const fallback = () => {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand('copy');
+      showToast(`Copied ${label}`);
+    } catch (_) {
+      showToast('Copy failed — select and press Ctrl+C');
+    } finally {
+      document.body.removeChild(ta);
+    }
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(() => showToast(`Copied ${label}`)).catch(fallback);
+  } else {
+    fallback();
+  }
+}
+
+function showOutput(title, text) {
+  document.getElementById('output-modal-title').textContent = title;
+  document.getElementById('output-modal-body').textContent = text;
+  openModal('output-modal');
+}
+
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function hasOpenModal() { return document.querySelector('.modal-bg.open') !== null; }
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    closeContextMenu();
+    document.querySelectorAll('.modal-bg.open').forEach(m => m.classList.remove('open'));
+    return;
+  }
+  if (hasOpenModal() || document.activeElement?.tagName === 'INPUT') return;
+  if (state.section === 'vault') {
+    if (e.key === 'ArrowUp' || e.key === 'ArrowRight') { e.preventDefault(); stepVault(1); }
+    else if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') { e.preventDefault(); stepVault(-1); }
+  }
+});
+
+document.addEventListener('click', () => closeContextMenu());
+window.addEventListener('scroll', () => closeContextMenu(), true);
+
+document.addEventListener('contextmenu', (e) => {
+  if (e.target.closest('input, textarea')) return;
+  e.preventDefault();
+
+  const genEl = e.target.closest('[data-gen-id]');
+  const rootEl = e.target.closest('[data-gcroot-path]');
+  const pkgEl = e.target.closest('[data-pkg-store]');
+
+  const items = [];
+  let header = 'NixCtrl';
+
+  if (genEl) {
+    const id = genEl.dataset.genId;
+    const g = state.generations.find(x => x.id === id);
+    if (g) {
+      header = `${g.profile === 'system' ? 'System' : (g.profile === 'home-manager' ? 'Home Manager' : 'User')} #${g.number}`;
+      items.push({ label: 'Inspect Full Details', action: () => openInspector(g.profile, g.number) });
+      items.push({ label: state.compareIds.includes(g.id) ? 'Remove from Compare' : 'Add to 3-Card Compare', action: () => toggleCompare(g.id) });
+      items.push({ label: g.pinned ? 'Unpin Generation' : 'Pin Generation (Protect)', action: () => togglePin(g.id, !g.pinned) });
+      items.push({ sep: true });
+      if (g.profile === 'system' && !g.is_current) {
+        items.push({ label: 'Set as Boot Default', action: () => switchGen(g.number, 'boot') });
+        items.push({ label: 'Switch to Generation Now', action: () => switchGen(g.number, 'switch') });
+        items.push({ sep: true });
+      }
+      if (!g.protected) {
+        items.push({
+          label: state.selectedDelete.has(g.id) ? 'Unmark for Deletion' : 'Mark for Deletion',
+          danger: !state.selectedDelete.has(g.id),
+          action: () => toggleDelete(g.id)
+        });
+      }
+      items.push({ label: 'Copy Store Path', action: () => copyText(g.store_path, 'store path') });
+      items.push({ label: 'Export Markdown Report', action: () => exportSingleReport(g.id) });
+    }
+  } else if (rootEl) {
+    const lp = rootEl.dataset.gcrootPath;
+    const rem = rootEl.dataset.gcrootRemovable === '1';
+    header = 'GC Root Symlink';
+    items.push({ label: 'Copy Symlink Path', action: () => copyText(lp, 'symlink path') });
+    if (rem) {
+      items.push({ sep: true });
+      items.push({ label: 'Unlink Symlink', danger: true, action: () => unlinkGcRoot(lp) });
+    }
+  } else if (pkgEl) {
+    const genStore = pkgEl.dataset.genStore;
+    const pkgStore = pkgEl.dataset.pkgStore;
+    const pkgName = pkgEl.dataset.pkgName || 'package';
+    header = pkgName;
+    if (genStore && pkgStore) {
+      items.push({ label: 'Why is this installed? (why-depends)', action: () => showWhyDepends(genStore, pkgStore, pkgName) });
+    }
+    if (pkgStore) {
+      items.push({ label: 'Copy Store Path', action: () => copyText(pkgStore, 'store path') });
+    }
+  } else {
+    header = 'NixCtrl';
+    items.push({ label: 'Refresh Generations', action: () => refreshAll() });
+    items.push({ sep: true });
+    items.push({ label: 'Time Vault', action: () => setSection('vault') });
+    items.push({ label: 'GC Roots Explorer', action: () => setSection('gcroots') });
+    items.push({ label: 'Disk, Bloat & Boot Menu', action: () => setSection('disk') });
+    items.push({ label: 'Boot & Service Health', action: () => setSection('health') });
+    items.push({ label: 'Help & Docs', action: () => setSection('help') });
+    items.push({ sep: true });
+    items.push({
+      label: state.settings.theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode',
+      action: () => updateSetting('theme', state.settings.theme === 'dark' ? 'light' : 'dark')
+    });
+    items.push({ label: state.railCollapsed ? 'Expand Navigation Rail' : 'Collapse Navigation Rail', action: () => toggleRail() });
+  }
+
+  openContextMenu(e.clientX, e.clientY, header, items);
+});
+
+function openContextMenu(x, y, header, items) {
+  const menu = document.getElementById('ctx-menu');
+  menu.innerHTML = `<div class="ctx-head">${esc(header)}</div>` + items.map((it, idx) => {
+    if (it.sep) return `<div class="ctx-sep"></div>`;
+    return `<button class="ctx-item ${it.danger ? 'danger' : ''}" data-ctx-idx="${idx}">${esc(it.label)}</button>`;
+  }).join('');
+  menu.querySelectorAll('.ctx-item').forEach(btn => {
+    const idx = parseInt(btn.dataset.ctxIdx, 10);
+    btn.onclick = (ev) => {
+      ev.stopPropagation();
+      closeContextMenu();
+      items[idx]?.action?.();
+    };
+  });
+  menu.classList.add('open');
+  const z = (Number(state.settings.scalePct) || 100) / 100;
+  const rect = menu.getBoundingClientRect();
+  const sx = x / z;
+  const sy = y / z;
+  const vw = window.innerWidth / z;
+  const vh = window.innerHeight / z;
+  const left = Math.min(sx, vw - rect.width - 10);
+  const top = Math.min(sy, vh - rect.height - 10);
+  menu.style.left = Math.max(8, left) + 'px';
+  menu.style.top = Math.max(8, top) + 'px';
+}
+
+function closeContextMenu() {
+  document.getElementById('ctx-menu')?.classList.remove('open');
+}
+
+function dismissWelcome() {
+  localStorage.setItem('nixctrl.welcomed', '1');
+  closeModal('welcome-modal');
+}
+
+function openWelcome() {
+  openModal('welcome-modal');
+}
+
+async function loadInitial() {
+  try {
+    const res = await fetch('/api/generations');
+    const data = await res.json();
+    state.profiles = data.profiles || [];
+    state.generations = data.generations || [];
+    state.store_stats = data.store_stats || null;
+    state.boot_stats = data.boot_stats || null;
+    state.storage_summary = data.storage_summary || null;
+    state.detailCache = {};
+    state.diffCache = {};
+    state.vaultListKey = '';
+    renderAll();
+    loadPolicySummary();
+    loadHealthSummary();
+    syncSystemTheme();
+  } catch (e) {
+    showToast('Failed to load: ' + e.message);
+  }
+}
+
+async function refreshAll() {
+  const btn = document.getElementById('btn-refresh');
+  btn.disabled = true;
+  try {
+    const res = await fetch('/api/refresh', { method: 'POST' });
+    const data = await res.json();
+    state.profiles = data.profiles || [];
+    state.generations = data.generations || [];
+    state.store_stats = data.store_stats || null;
+    state.boot_stats = data.boot_stats || null;
+    state.storage_summary = data.storage_summary || null;
+    state.detailCache = {};
+    state.diffCache = {};
+    state.gcroots = null;
+    state.bloat = null;
+    state.nixCache = null;
+    state.nixConfig = null;
+    state.timerLogs = null;
+    state.health = null;
+    state.flakeReport = null;
+    state.vaultListKey = '';
+    const valid = new Set(state.generations.map(g => g.id));
+    for (const id of Array.from(state.selectedDelete)) if (!valid.has(id)) state.selectedDelete.delete(id);
+    state.compareIds = state.compareIds.filter(id => valid.has(id));
+    await updateReclaimEstimate();
+    renderAll();
+    loadPolicySummary();
+    showToast('Refreshed');
+  } catch (e) {
+    showToast('Refresh failed: ' + e.message);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function setSection(sec) {
+  state.section = sec;
+  state.vaultListKey = '';
+  document.querySelectorAll('.nav-item').forEach(el => el.classList.toggle('active', el.dataset.section === sec));
+  const isGenSec = sec === 'vault' || sec === 'grid';
+  document.getElementById('gen-toolbar').style.display = isGenSec ? 'flex' : 'none';
+  document.getElementById('quick-presets-bar').style.display = isGenSec ? 'flex' : 'none';
+  renderCurrentSection();
+}
+
+function renderAll() {
+  renderKpis();
+  renderCurrentSection();
+  updateVerifyBar();
+}
+
+function renderKpis() {
+  const sum = state.storage_summary;
+  const est = state.reclaim_estimate;
+  const sysProf = state.profiles.find(p => p.kind === 'system');
+  const usrProf = state.profiles.find(p => p.kind === 'user');
+  const hmProf = state.profiles.find(p => p.kind === 'home-manager');
+  const sysCnt = sysProf ? sysProf.generation_count : 0;
+  const usrCnt = usrProf ? usrProf.generation_count : 0;
+  const hmCnt = hmProf ? hmProf.generation_count : 0;
+  const hmTab = document.getElementById('tab-hm');
+  if (hmTab) hmTab.style.display = hmCnt > 0 ? 'inline-block' : 'none';
+
+  document.getElementById('nav-gen-count').textContent = state.generations.length;
+  document.getElementById('kpi-total-space').textContent = sum ? fmtBytes(sum.total_generations_bytes) : '-';
+  document.getElementById('kpi-counts').textContent = `${sysCnt} system · ${usrCnt} user${hmCnt ? ` · ${hmCnt} hm` : ''}`;
+  document.getElementById('kpi-reclaimable').textContent = sum ? fmtBytes(sum.reclaimable_total_bytes) : '-';
+  document.getElementById('kpi-reclaim-sub').textContent = sum ? `${sum.reclaimable_paths} unshared paths` : '-';
+  document.getElementById('kpi-will-free').textContent = fmtBytes(est.reclaimable_bytes);
+  document.getElementById('kpi-selected-sub').textContent = `${state.selectedDelete.size} marked`;
+  document.getElementById('tab-sel-count').textContent = state.selectedDelete.size;
+
+  document.getElementById('kpi-avail').textContent = state.store_stats ? fmtBytes(state.store_stats.available_bytes) : '-';
+  if (state.boot_stats) {
+    const b = state.boot_stats;
+    document.getElementById('kpi-boot-sub').textContent = `/boot: ${b.used_percent.toFixed(0)}% used (${fmtBytes(b.used_bytes)})`;
+    document.getElementById('nav-boot-pct').textContent = `${b.used_percent.toFixed(0)}%`;
+  }
+
+  if (sum && sum.total_generations_bytes > 0) {
+    const tot = sum.total_generations_bytes;
+    const baseBytes = sum.protected_base_bytes;
+    const selBytes = Math.min(est.reclaimable_bytes, sum.reclaimable_total_bytes);
+    const remReclaim = Math.max(0, sum.reclaimable_total_bytes - selBytes);
+    document.getElementById('leg-base').textContent = fmtBytes(baseBytes);
+    document.getElementById('leg-reclaim').textContent = fmtBytes(remReclaim);
+    document.getElementById('leg-selected').textContent = fmtBytes(selBytes);
+    document.getElementById('bar-base').style.width = `${(baseBytes / tot) * 100}%`;
+    document.getElementById('bar-reclaim').style.width = `${(remReclaim / tot) * 100}%`;
+    document.getElementById('bar-selected').style.width = `${(selBytes / tot) * 100}%`;
+  }
+}
+
+async function updateReclaimEstimate() {
+  if (state.selectedDelete.size === 0) {
+    state.reclaim_estimate = { reclaimable_bytes: 0, reclaimable_paths: 0, top_freed_paths: [] };
+    renderKpis();
+    updateVerifyBar();
+    return;
+  }
+  try {
+    const res = await fetch('/api/estimate-reclaim', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ids: Array.from(state.selectedDelete) })
+    });
+    if (res.ok) state.reclaim_estimate = await res.json();
+  } catch (_) {}
+  renderKpis();
+  updateVerifyBar();
+}
+
+function setTab(tab) {
+  state.activeTab = tab;
+  state.vaultIndex = 0;
+  state.vaultListKey = '';
+  document.querySelectorAll('.tab').forEach(el => el.classList.toggle('active', el.dataset.tab === tab));
+  renderCurrentSection();
+}
+
+function onFilterChange() {
+  state.vaultIndex = 0;
+  state.vaultListKey = '';
+  renderCurrentSection();
+}
+
+function visibleGenerations() {
+  const q = document.getElementById('search-box').value.trim().toLowerCase();
+  return state.generations.filter(g => {
+    if (state.activeTab === 'system' && g.profile !== 'system') return false;
+    if (state.activeTab === 'user' && g.profile !== 'user') return false;
+    if (state.activeTab === 'home-manager' && g.profile !== 'home-manager') return false;
+    if (state.activeTab === 'selected' && !state.selectedDelete.has(g.id)) return false;
+    if (q) {
+      const hay = `#${g.number} ${g.profile} ${g.nixos_version || ''} ${g.kernel_version || ''} ${g.note || ''} ${g.label || ''} ${g.created_at}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+}
+
+function renderCurrentSection() {
+  const vc = document.getElementById('view-container');
+  if (state.section === 'vault') renderVaultSection(vc);
+  else if (state.section === 'grid') renderGridSection(vc);
+  else if (state.section === 'gcroots') renderGcRootsSection(vc);
+  else if (state.section === 'automation') renderAutomationSection(vc);
+  else if (state.section === 'disk') renderDiskSection(vc);
+  else if (state.section === 'health') renderHealthSection(vc);
+  else if (state.section === 'flakes') renderFlakesSection(vc);
+  else if (state.section === 'mcp') renderMcpSection(vc);
+  else if (state.section === 'settings') renderSettingsSection(vc);
+  else if (state.section === 'help') renderHelpSection(vc);
+}
+
+/* ── SECTION 1: TIME VAULT (3 RESIZABLE COLUMNS + 3-CARD COMPARE DOCK) ── */
+function renderVaultSection(vc) {
+  const list = visibleGenerations();
+  if (!list.length) {
+    state.vaultListKey = '';
+    state.vaultMountedList = [];
+    vc.innerHTML = `<div class="empty-state"><h3>No matching generations</h3><p>Switch profile tabs or clear your search filter.</p></div>`;
+    return;
+  }
+  if (state.vaultIndex >= list.length) state.vaultIndex = list.length - 1;
+  const key = list.map(g => g.id).join(',');
+  if (key !== state.vaultListKey) {
+    state.vaultListKey = key;
+    state.vaultMountedList = list;
+    mountVault(vc, list);
+  } else {
+    syncVaultSelectionStates();
+  }
+  updateVaultPositions();
+  renderCompareDock();
+}
+
+function mountVault(vc, list) {
+  const listHtml = list.map((g, i) => {
+    const dotCls = state.selectedDelete.has(g.id) ? 'selected' : (g.is_current ? 'current' : (g.is_booted ? 'booted' : ''));
+    const ageLabel = g.age_days === 0 ? 'Today' : `${g.age_days}d`;
+    return `
+      <button class="list-row ${state.selectedDelete.has(g.id) ? 'selected' : ''}" data-idx="${i}" data-id="${esc(g.id)}" data-gen-id="${esc(g.id)}" onclick="jumpVault(${i})" title="Click to focus · Right-click for actions">
+        <div class="list-row-top">
+          <span class="list-row-num"><span class="status-dot ${dotCls}"></span>#${g.number}</span>
+          <span style="font-size:10px;color:${g.unique_bytes > 0 ? 'var(--warning)' : 'var(--n-muted)'};font-variant-numeric:tabular-nums;">${fmtBytes(g.unique_bytes)}</span>
+        </div>
+        <div class="list-row-meta">
+          <span>${esc(g.note ? g.note.slice(0, 16) : (g.profile === 'system' ? 'System' : 'User') + ' · ' + ageLabel)}</span>
+          <span>${esc(g.created_at.slice(5, 16))}</span>
+        </div>
+      </button>
+    `;
+  }).join('');
+
+  const cardsHtml = list.map((g, i) => {
+    const isSel = state.selectedDelete.has(g.id);
+    const isCmp = state.compareIds.includes(g.id);
+    const ageLabel = g.age_days === 0 ? 'Today' : `${g.age_days}d ago`;
+    const deltaLabel = fmtDelta(g.delta_from_prev_bytes);
+    const closure = g.closure_bytes || 0;
+    const uniqPct = closure > 0 ? Math.min(100, (g.unique_bytes / closure) * 100) : 0;
+    const sharedPct = 100 - uniqPct;
+
+    return `
+      <div class="vault-card ${isSel ? 'selected' : ''} ${g.is_current ? 'is-current' : ''}" data-idx="${i}" data-id="${esc(g.id)}" data-gen-id="${esc(g.id)}" onclick="if(this.classList.contains('is-behind')) jumpVault(${i})">
+        <div class="vault-card-head">
+          <div class="vault-num-wrap">
+            <span class="vault-num">#${g.number}</span>
+            <span class="tag">${g.profile === 'system' ? 'System' : 'User'}</span>
+            ${deltaLabel ? `<span class="tag ${g.delta_from_prev_bytes > 0 ? 'warn' : 'keep'}">${esc(deltaLabel)}</span>` : ''}
+            <span class="vault-date">${esc(g.created_at)} · ${esc(ageLabel)}</span>
+          </div>
+          <div class="tags">
+            ${g.is_current ? '<span class="tag keep">Current</span>' : ''}
+            ${g.is_booted ? '<span class="tag info">Booted</span>' : ''}
+            ${g.pinned ? '<span class="tag keep">Pinned</span>' : ''}
+          </div>
+        </div>
+        <div class="vault-card-body">
+          <div class="vault-title">${esc(g.note || g.label || (g.nixos_version ? `NixOS ${g.nixos_version}` : 'Nix User Profile Generation'))}</div>
+          <div class="vault-store" title="${esc(g.store_path)}">${esc(g.store_path)}</div>
+          <div class="mini-bar-wrap">
+            <div class="mini-bar-labels">
+              <span>Unique: <strong style="color:${g.unique_bytes > 0 ? 'var(--warning)' : 'var(--n-muted)'};">${fmtBytes(g.unique_bytes)}</strong></span>
+              <span>Shared: <strong>${fmtBytes(g.shared_bytes)}</strong> · Total: <strong>${fmtBytes(g.closure_bytes)}</strong></span>
+            </div>
+            <div class="mini-bar"><div class="mini-shared" style="width:${sharedPct}%"></div><div class="mini-unique" style="width:${uniqPct}%"></div></div>
+          </div>
+          <div class="vault-metrics">
+            <div class="metric-box"><span class="metric-k">Kernel</span><span class="metric-v">${esc(g.kernel_version || (g.profile === 'user' ? 'User Env' : '-'))}</span></div>
+            <div class="metric-box"><span class="metric-k">Binaries</span><span class="metric-v">${g.bin_count}</span></div>
+          </div>
+        </div>
+        <div class="vault-card-foot">
+          ${g.protected
+            ? `<span class="protected-note">Protected</span>`
+            : `<label class="del-check-label" onclick="event.stopPropagation()"><input type="checkbox" class="card-del-cb" ${isSel ? 'checked' : ''} onchange="toggleDelete('${esc(g.id)}')" /><span>Delete</span></label>`
+          }
+          <div style="display:flex;gap:5px;" onclick="event.stopPropagation()">
+            <button class="btn btn-xs card-cmp-btn ${isCmp ? 'btn-soft' : ''}" onclick="toggleCompare('${esc(g.id)}')">${isCmp ? 'In Compare' : '+ Compare'}</button>
+            <button class="btn btn-xs btn-primary" onclick="openInspector('${esc(g.profile)}', ${g.number})">Inspect</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  const maxTicks = 24;
+  const step = list.length > maxTicks ? list.length / maxTicks : 1;
+  let ticksHtml = '';
+  for (let t = 0; t < Math.min(list.length, maxTicks); t++) {
+    const i = Math.min(list.length - 1, Math.round(t * step));
+    const g = list[i];
+    ticksHtml += `<button class="tick-btn ${g.is_current ? 'is-current' : ''} ${g.is_booted ? 'is-booted' : ''} ${state.selectedDelete.has(g.id) ? 'is-selected' : ''}" data-idx="${i}" data-id="${esc(g.id)}" onclick="jumpVault(${i})"><span class="tick-label">#${g.number}</span><span class="tick-bar"></span></button>`;
+  }
+
+  vc.innerHTML = `
+    <div class="vault-shell">
+      <div class="vault-list-pane">
+        <div class="pane-head"><span>Timeline</span><span>${list.length}</span></div>
+        <div class="vault-list-scroll" id="vault-list-scroll">${listHtml}</div>
+      </div>
+
+      <div class="splitter-v" onpointerdown="startResize('x','left',event)"></div>
+
+      <div class="vault-center-col">
+        <div class="vault-stage" onwheel="handleVaultWheel(event)">
+          <div class="vault-stack" id="vault-stack">${cardsHtml}</div>
+          <div class="time-rail" id="time-rail">${ticksHtml}</div>
+          <div class="vault-controls">
+            <button class="vault-nav-btn" id="btn-v-newer" onclick="stepVault(-1)">↓ Newer</button>
+            <span class="vault-pos" id="vault-pos">-</span>
+            <button class="vault-nav-btn" id="btn-v-older" onclick="stepVault(1)">↑ Older</button>
+          </div>
+        </div>
+
+        <div class="splitter-h" onpointerdown="startResize('y','compare',event)"></div>
+
+        <div class="compare-dock ${state.compareIds.length === 0 ? 'empty' : ''}" id="compare-dock"></div>
+      </div>
+
+      <div class="splitter-v" onpointerdown="startResize('x','right',event)"></div>
+
+      <div class="vault-detail-pane">
+        <div class="pane-head"><span>Snapshot Details</span><span id="detail-pane-badge">-</span></div>
+        <div class="detail-scroll" id="vault-detail-scroll"></div>
+      </div>
+    </div>
+  `;
+
+  // Cache DOM references once per mount so scroll updates do zero DOM queries
+  vaultDom = {
+    cards: Array.from(document.querySelectorAll('#vault-stack .vault-card')),
+    rows: Array.from(document.querySelectorAll('#vault-list-scroll .list-row')),
+    ticks: Array.from(document.querySelectorAll('#time-rail .tick-btn')),
+    newerBtn: document.getElementById('btn-v-newer'),
+    olderBtn: document.getElementById('btn-v-older'),
+    posEl: document.getElementById('vault-pos'),
+    prevIdx: -1
+  };
+}
+
+function stepVault(delta) {
+  const list = state.vaultMountedList;
+  if (!list.length) return;
+  const next = Math.max(0, Math.min(list.length - 1, state.vaultIndex + delta));
+  if (next !== state.vaultIndex) {
+    state.vaultIndex = next;
+    updateVaultPositions(false);
+  }
+}
+
+function jumpVault(idx) {
+  const list = state.vaultMountedList;
+  if (!list.length) return;
+  const clamped = Math.max(0, Math.min(list.length - 1, idx));
+  if (clamped !== state.vaultIndex) {
+    state.vaultIndex = clamped;
+    updateVaultPositions(true);
+  }
+}
+
+function handleVaultWheel(e) {
+  if (state.section !== 'vault') return;
+  e.preventDefault();
+  const now = performance.now();
+  if (now - wheelLock < 140) return;
+  wheelAccum += e.deltaY;
+  if (Math.abs(wheelAccum) < 36) return;
+  const dir = wheelAccum > 0 ? 1 : -1;
+  wheelAccum = 0;
+  wheelLock = now;
+  stepVault(dir);
+}
+
+/* Silky-smooth buffered window: offset -1 and 5 stay mounted at opacity 0 so entering cards glide instead of popping */
+function updateVaultPositions(immediateDetail = true) {
+  const list = state.vaultMountedList;
+  const idx = state.vaultIndex;
+  if (!list.length) return;
+
+  const cards = vaultDom.cards;
+  const prev = vaultDom.prevIdx;
+  const minUpdate = prev < 0 ? 0 : Math.max(0, Math.min(idx, prev) - 2);
+  const maxUpdate = prev < 0 ? cards.length - 1 : Math.min(cards.length - 1, Math.max(idx, prev) + 6);
+
+  for (let i = minUpdate; i <= maxUpdate; i++) {
+    const el = cards[i];
+    if (!el) continue;
+    const offset = i - idx;
+    if (offset < -1 || offset > 5) {
+      el.classList.remove('is-mounted', 'is-active', 'is-behind');
+      el.style.pointerEvents = 'none';
+      el.style.visibility = 'hidden';
+      continue;
+    }
+    if (!el.classList.contains('is-mounted')) {
+      el.classList.add('is-mounted');
+      // Pre-position off-screen before next frame if newly mounted
+      if (offset === 5) {
+        el.style.transform = 'translate3d(0, -118px, 0) scale(0.75)';
+        el.style.opacity = '0';
+      } else if (offset === -1) {
+        el.style.transform = 'translate3d(0, 68px, 0) scale(1.03)';
+        el.style.opacity = '0';
+      }
+    }
+    if (offset === 0) {
+      el.style.visibility = 'visible';
+      el.style.transform = 'translate3d(0, 0px, 0) scale(1)';
+      el.style.opacity = '1';
+      el.style.zIndex = '20';
+      el.style.pointerEvents = 'auto';
+      el.classList.add('is-active');
+      el.classList.remove('is-behind');
+    } else if (offset > 0 && offset <= 4) {
+      const y = -(offset * 24);
+      const sc = 1 - offset * 0.048;
+      el.style.visibility = 'visible';
+      el.style.transform = `translate3d(0, ${y}px, 0) scale(${sc})`;
+      el.style.opacity = String(Math.max(0.24, 1 - offset * 0.18));
+      el.style.zIndex = String(20 - offset);
+      el.style.pointerEvents = 'auto';
+      el.classList.remove('is-active');
+      el.classList.add('is-behind');
+    } else if (offset === 5) {
+      el.style.visibility = 'hidden';
+      el.style.transform = 'translate3d(0, -118px, 0) scale(0.75)';
+      el.style.opacity = '0';
+      el.style.zIndex = '14';
+      el.style.pointerEvents = 'none';
+      el.classList.remove('is-active', 'is-behind');
+    } else {
+      el.style.visibility = 'hidden';
+      el.style.transform = 'translate3d(0, 68px, 0) scale(1.03)';
+      el.style.opacity = '0';
+      el.style.zIndex = '25';
+      el.style.pointerEvents = 'none';
+      el.classList.remove('is-active', 'is-behind');
+    }
+  }
+
+  // O(1) active toggle on left list
+  if (prev >= 0 && vaultDom.rows[prev]) vaultDom.rows[prev].classList.remove('active');
+  const activeRow = vaultDom.rows[idx];
+  if (activeRow) {
+    activeRow.classList.add('active');
+    activeRow.scrollIntoView({ block: 'nearest' });
+  }
+
+  // Sync tick rail
+  for (let t = 0; t < vaultDom.ticks.length; t++) {
+    const el = vaultDom.ticks[t];
+    el.classList.toggle('active', parseInt(el.dataset.idx, 10) === idx);
+  }
+
+  vaultDom.prevIdx = idx;
+
+  const activeGen = list[idx];
+  if (vaultDom.newerBtn) vaultDom.newerBtn.disabled = idx <= 0;
+  if (vaultDom.olderBtn) vaultDom.olderBtn.disabled = idx >= list.length - 1;
+  if (vaultDom.posEl) vaultDom.posEl.textContent = `#${activeGen.number} · ${idx + 1} / ${list.length}`;
+
+  // Decouple right-hand Details Pane HTML rebuild from scroll animation frames!
+  clearTimeout(detailRenderTimer);
+  clearTimeout(detailFetchTimer);
+  const runDetail = () => {
+    renderDetailPane(activeGen, state.detailCache[activeGen.id] || null);
+    if (!state.detailCache[activeGen.id]) {
+      detailFetchTimer = setTimeout(() => fetchDetailForPane(activeGen), 40);
+    }
+  };
+  if (immediateDetail) runDetail();
+  else detailRenderTimer = setTimeout(runDetail, 95);
+}
+
+function syncVaultSelectionStates() {
+  document.querySelectorAll('#vault-stack .vault-card').forEach(el => {
+    const id = el.dataset.id;
+    const isSel = state.selectedDelete.has(id);
+    const isCmp = state.compareIds.includes(id);
+    el.classList.toggle('selected', isSel);
+    const cb = el.querySelector('.card-del-cb');
+    if (cb) cb.checked = isSel;
+    const cmpBtn = el.querySelector('.card-cmp-btn');
+    if (cmpBtn) {
+      cmpBtn.classList.toggle('btn-soft', isCmp);
+      cmpBtn.textContent = isCmp ? 'In Compare' : '+ Compare';
+    }
+  });
+  document.querySelectorAll('#vault-list-scroll .list-row').forEach(el => {
+    const id = el.dataset.id;
+    const isSel = state.selectedDelete.has(id);
+    el.classList.toggle('selected', isSel);
+    const g = state.generations.find(x => x.id === id);
+    const dot = el.querySelector('.status-dot');
+    if (dot && g) dot.className = 'status-dot ' + (isSel ? 'selected' : (g.is_current ? 'current' : (g.is_booted ? 'booted' : '')));
+  });
+  document.querySelectorAll('#time-rail .tick-btn').forEach(el => {
+    el.classList.toggle('is-selected', state.selectedDelete.has(el.dataset.id));
+  });
+}
+
+/* ── 3-CARD COMPARISON DOCK BELOW VAULT ─────────────────── */
+function toggleCompare(id) {
+  const idx = state.compareIds.indexOf(id);
+  if (idx >= 0) {
+    state.compareIds.splice(idx, 1);
+  } else {
+    if (state.compareIds.length >= 3) state.compareIds.shift();
+    state.compareIds.push(id);
+  }
+  if (state.section === 'vault') {
+    syncVaultSelectionStates();
+    renderCompareDock();
+  } else if (state.section === 'grid') {
+    renderCurrentSection();
+  }
+}
+
+function compareTopThree() {
+  const list = state.vaultMountedList;
+  const start = state.vaultIndex;
+  const cur = list[start];
+  if (!cur) return;
+  const sameProf = list.slice(start).filter(g => g.profile === cur.profile).slice(0, 3);
+  state.compareIds = sameProf.map(g => g.id);
+  syncVaultSelectionStates();
+  renderCompareDock();
+}
+
+function clearCompare() {
+  state.compareIds = [];
+  syncVaultSelectionStates();
+  renderCompareDock();
+}
+
+async function fetchDiffCached(profile, fromNum, toNum) {
+  const key = `${profile}:${fromNum}->${toNum}`;
+  if (state.diffCache[key]) return state.diffCache[key];
+  try {
+    const res = await fetch(`/api/diff?profile=${encodeURIComponent(profile)}&from=${fromNum}&to=${toNum}`);
+    if (!res.ok) return null;
+    const d = await res.json();
+    state.diffCache[key] = d;
+    return d;
+  } catch (_) { return null; }
+}
+
+function renderCompareDock() {
+  const dock = document.getElementById('compare-dock');
+  if (!dock) return;
+
+  const gens = state.compareIds.map(id => state.generations.find(g => g.id === id)).filter(Boolean);
+  dock.classList.toggle('empty', gens.length === 0);
+
+  if (gens.length === 0) {
+    dock.innerHTML = `
+      <div class="compare-dock-head" style="height:100%;border-bottom:none;">
+        <span style="font-size:11px;color:var(--n-muted);">Compare up to 3 generations side-by-side — click <strong>+ Compare</strong> on any card</span>
+        <button class="btn btn-xs btn-soft" onclick="compareTopThree()">Compare Current + Prev 2</button>
+      </div>
+    `;
+    return;
+  }
+
+  const base = gens[0];
+  // Pre-fetch diffs against base for columns 2 & 3
+  gens.slice(1).forEach(g => {
+    if (g.profile === base.profile) {
+      const key = `${base.profile}:${g.number}->${base.number}`;
+      if (!state.diffCache[key]) {
+        fetchDiffCached(base.profile, g.number, base.number).then(d => {
+          if (d && state.section === 'vault') renderCompareDock();
+        });
+      }
+    }
+  });
+
+  const colsHtml = [0, 1, 2].map(slot => {
+    const g = gens[slot];
+    if (!g) {
+      return `<div class="compare-col placeholder">Slot ${slot + 1} · Click + Compare on a card</div>`;
+    }
+    let diffHtml = `<div style="font-size:10.5px;color:var(--tiffany-700);font-weight:500;">Baseline for comparison</div>`;
+    if (slot > 0) {
+      if (g.profile !== base.profile) {
+        diffHtml = `<div style="font-size:10.5px;color:var(--n-muted);">Different profile than #${base.number}</div>`;
+      } else {
+        const key = `${base.profile}:${g.number}->${base.number}`;
+        const d = state.diffCache[key];
+        if (!d) {
+          diffHtml = `<div style="font-size:10.5px;color:var(--n-muted);">Computing diff vs #${base.number}...</div>`;
+        } else {
+          const delta = d.closure_delta_bytes == null ? '' : fmtDelta(d.closure_delta_bytes);
+          const subHtml = (d.subsystem_changes || []).length
+            ? `<div class="pill-wrap">${d.subsystem_changes.map(sc => `<span class="tag info">${esc(sc.name)}: ${esc(sc.from_version || 'none')} → ${esc(sc.to_version || 'none')}</span>`).join('')}</div>`
+            : '';
+          diffHtml = `
+            ${subHtml}
+            <div style="font-size:10.5px;color:var(--n-secondary);">
+              vs #${base.number}: <strong>+${d.added_packages.length} / -${d.removed_packages.length}</strong> pkgs, <strong>+${d.added_binaries.length} / -${d.removed_binaries.length}</strong> bins ${delta ? `(${esc(delta)})` : ''}
+            </div>
+            <div class="pill-wrap" style="max-height:78px;overflow-y:auto;">
+              ${d.added_packages.slice(0, 6).map(p => `<span class="mono-pill added">+${esc(p)}</span>`).join('')}
+              ${d.removed_packages.slice(0, 6).map(p => `<span class="mono-pill removed">-${esc(p)}</span>`).join('')}
+              ${(!d.added_packages.length && !d.removed_packages.length) ? '<span class="mono-pill">Identical packages</span>' : ''}
+            </div>
+          `;
+        }
+      }
+    }
+
+    return `
+      <div class="compare-col">
+        <div class="compare-col-head">
+          <div style="display:flex;align-items:center;gap:5px;">
+            <strong style="font-size:13px;">#${g.number}</strong>
+            <span class="tag">${g.profile === 'system' ? 'Sys' : 'Usr'}</span>
+            ${g.is_current ? '<span class="tag keep">Cur</span>' : ''}
+          </div>
+          <button class="btn btn-xs" onclick="toggleCompare('${esc(g.id)}')" title="Remove from compare">×</button>
+        </div>
+        <div class="compare-kv">
+          <span class="k">Created</span><span class="v">${esc(g.created_at)}</span>
+          <span class="k">Closure</span><span class="v">${fmtBytes(g.closure_bytes)} (uniq ${fmtBytes(g.unique_bytes)})</span>
+          <span class="k">Kernel</span><span class="v">${esc(g.kernel_version || '-')}</span>
+          <span class="k">Binaries</span><span class="v">${g.bin_count}</span>
+        </div>
+        ${diffHtml}
+      </div>
+    `;
+  }).join('');
+
+  dock.innerHTML = `
+    <div class="compare-dock-head">
+      <span style="font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:0.06em;color:var(--n-muted);">Side-by-Side Compare (${gens.length}/3)</span>
+      <div style="display:flex;gap:6px;">
+        <button class="btn btn-xs" onclick="exportCompareReport()">Export MD</button>
+        <button class="btn btn-xs" onclick="compareTopThree()">Current + Prev 2</button>
+        <button class="btn btn-xs" onclick="clearCompare()">Clear</button>
+      </div>
+    </div>
+    <div class="compare-cols">${colsHtml}</div>
+  `;
+}
+
+/* ── RIGHT DETAILS PANE ─────────────────────────────────── */
+async function fetchDetailForPane(gen) {
+  try {
+    const res = await fetch(`/api/generations/${encodeURIComponent(gen.profile)}/${gen.number}`);
+    if (!res.ok) return;
+    const detail = await res.json();
+    state.detailCache[gen.id] = detail;
+    const current = state.vaultMountedList[state.vaultIndex];
+    if (current && current.id === gen.id && state.section === 'vault') renderDetailPane(gen, detail);
+  } catch (_) {}
+}
+
+function setPaneTab(tab) {
+  state.paneTab = tab;
+  const current = state.vaultMountedList[state.vaultIndex];
+  if (current) renderDetailPane(current, state.detailCache[current.id] || null);
+}
+
+function renderDetailPane(g, detail) {
+  const container = document.getElementById('vault-detail-scroll');
+  const badge = document.getElementById('detail-pane-badge');
+  if (!container) return;
+  if (badge) badge.textContent = `${g.profile === 'system' ? 'System' : 'User'} #${g.number}`;
+
+  const isSel = state.selectedDelete.has(g.id);
+  const closure = g.closure_bytes || 0;
+  const uniqPct = closure > 0 ? Math.min(100, (g.unique_bytes / closure) * 100) : 0;
+  const sharedPct = 100 - uniqPct;
+
+  let tabBody = `<div style="font-size:11px;color:var(--n-muted);padding:4px 0;">Loading...</div>`;
+  if (detail) {
+    if (state.paneTab === 'unique') {
+      const uniqs = (detail.unique_paths || []).slice(0, 24);
+      tabBody = uniqs.length
+        ? `<div class="pane-list">${uniqs.map(p => `<div class="pane-item" style="cursor:pointer;" data-gen-store="${esc(g.store_path)}" data-pkg-store="${esc(p.store_path)}" data-pkg-name="${esc(p.name)}" title="Click to see why this is installed · Right-click for actions" onclick="showWhyDepends('${esc(g.store_path)}','${esc(p.store_path)}','${esc(p.name)}')"><span class="pane-item-name">${esc(p.name)}</span><span class="pane-item-sz">${fmtBytes(p.size_bytes)}</span></div>`).join('')}</div>`
+        : `<div style="font-size:11px;color:var(--n-muted);">All paths are shared.</div>`;
+    } else if (state.paneTab === 'packages') {
+      const pkgs = (detail.store_packages || []).slice(0, 30);
+      tabBody = pkgs.length
+        ? `<div class="pane-list">${pkgs.map(p => `<div class="pane-item" style="cursor:pointer;" data-gen-store="${esc(g.store_path)}" data-pkg-store="${esc(p.store_path)}" data-pkg-name="${esc(p.name)}" title="Click to see why this is installed · Right-click for actions" onclick="showWhyDepends('${esc(g.store_path)}','${esc(p.store_path)}','${esc(p.name)}')"><span class="pane-item-name">${esc(p.name)}</span><span style="font-size:10px;color:var(--tiffany-600);">why?</span></div>`).join('')}</div>`
+        : `<div style="font-size:11px;color:var(--n-muted);">No direct packages.</div>`;
+    } else {
+      const kp = detail.kernel_params || [];
+      tabBody = kp.length
+        ? `<div class="pill-wrap">${kp.map(p => `<span class="mono-pill">${esc(p)}</span>`).join('')}</div>`
+        : `<div style="font-size:11px;color:var(--n-muted);">No kernel parameters.</div>`;
+    }
+  }
+
+  container.innerHTML = `
+    <div class="detail-header">
+      <div class="detail-title-row">
+        <span class="detail-num">#${g.number}</span>
+        <div class="tags">
+          ${g.is_current ? '<span class="tag keep">Current</span>' : ''}
+          ${g.is_booted ? '<span class="tag info">Booted</span>' : ''}
+          ${g.pinned ? '<span class="tag keep">Pinned</span>' : ''}
+          ${isSel ? '<span class="tag del">Marked</span>' : ''}
+        </div>
+      </div>
+      <div class="detail-sub">${esc(g.created_at)} · ${g.age_days === 0 ? 'Today' : `${g.age_days}d ago`}</div>
+    </div>
+
+    <div style="display:flex;gap:5px;align-items:center;">
+      <input type="text" id="detail-note-input" class="field-input" style="flex:1;font-size:11px;" placeholder="Add note/label..." value="${esc(g.note || '')}" onkeydown="if(event.key==='Enter') saveGenNote('${esc(g.id)}')" />
+      <button class="btn btn-xs" onclick="saveGenNote('${esc(g.id)}')">Save</button>
+      <button class="btn btn-xs ${g.pinned ? 'btn-soft' : ''}" onclick="togglePin('${esc(g.id)}', ${!g.pinned})">${g.pinned ? 'Unpin' : 'Pin'}</button>
+    </div>
+
+    <div class="mini-bar-wrap">
+      <div class="mini-bar-labels">
+        <span>Unique: <strong style="color:${g.unique_bytes > 0 ? 'var(--warning)' : 'var(--n-muted)'};">${fmtBytes(g.unique_bytes)}</strong></span>
+        <span>Total: <strong>${fmtBytes(g.closure_bytes)}</strong></span>
+      </div>
+      <div class="mini-bar"><div class="mini-shared" style="width:${sharedPct}%"></div><div class="mini-unique" style="width:${uniqPct}%"></div></div>
+    </div>
+
+    <div class="detail-kv">
+      <span class="k">Version</span><span class="v">${esc(g.nixos_version || 'User Profile')}</span>
+      <span class="k">Kernel</span><span class="v">${esc(g.kernel_version || '-')}</span>
+      <span class="k">Binaries</span><span class="v">${g.bin_count}</span>
+      <span class="k">Store</span><span class="v" style="cursor:pointer;color:var(--tiffany-700);" title="Copy: ${esc(g.store_path)}" onclick="copyText('${esc(g.store_path)}','store path')">${esc(g.store_path.slice(11, 34))}…</span>
+    </div>
+
+    <div class="detail-actions">
+      <button class="btn btn-xs ${state.compareIds.includes(g.id) ? 'btn-soft' : ''}" onclick="toggleCompare('${esc(g.id)}')">${state.compareIds.includes(g.id) ? 'In Compare' : '+ Compare'}</button>
+      ${g.profile === 'system' && !g.is_current ? `<button class="btn btn-xs" onclick="switchGen(${g.number}, 'boot')">Set Boot</button>` : ''}
+      ${g.profile === 'system' && !g.is_current ? `<button class="btn btn-xs btn-soft" onclick="switchGen(${g.number}, 'switch')">Switch</button>` : ''}
+      ${!g.protected ? `<button class="btn btn-xs ${isSel ? 'btn-danger' : 'btn-danger-soft'}" onclick="toggleDelete('${esc(g.id)}')">${isSel ? 'Unmark' : 'Mark Delete'}</button>` : ''}
+      <button class="btn btn-xs" onclick="openInspector('${esc(g.profile)}', ${g.number})">Full</button>
+      <button class="btn btn-xs" onclick="exportSingleReport('${esc(g.id)}')">Export</button>
+    </div>
+
+    <div>
+      <div class="pane-tabs">
+        <button class="pane-tab ${state.paneTab==='unique' ? 'active' : ''}" onclick="setPaneTab('unique')">Unique${detail ? ` (${(detail.unique_paths || []).length})` : ''}</button>
+        <button class="pane-tab ${state.paneTab==='packages' ? 'active' : ''}" onclick="setPaneTab('packages')">Packages${detail ? ` (${detail.store_packages.length})` : ''}</button>
+        ${g.profile === 'system' ? `<button class="pane-tab ${state.paneTab==='kernel' ? 'active' : ''}" onclick="setPaneTab('kernel')">Kernel</button>` : ''}
+      </div>
+      <div style="margin-top:7px;">${tabBody}</div>
+    </div>
+  `;
+}
+
+/* ── SECTION 2: GRID VIEW ───────────────────────────────── */
+function renderGridSection(vc) {
+  const list = visibleGenerations();
+  if (!list.length) {
+    vc.innerHTML = `<div class="empty-state"><h3>No matching generations</h3></div>`;
+    return;
+  }
+  vc.innerHTML = `<div class="page-scroll"><div class="page-center-wide"><div class="gen-grid">${list.map(g => {
+    const isSel = state.selectedDelete.has(g.id);
+    const isCmp = state.compareIds.includes(g.id);
+    const closure = g.closure_bytes || 0;
+    const uniqPct = closure > 0 ? Math.min(100, (g.unique_bytes / closure) * 100) : 0;
+    return `
+      <div class="gen-card ${isSel ? 'selected' : ''} ${g.is_current ? 'is-current' : ''}" data-gen-id="${esc(g.id)}">
+        <div class="gen-head">
+          <div style="display:flex;align-items:center;gap:6px;">
+            <strong style="font-size:14.5px;">#${g.number}</strong>
+            <span class="tag">${g.profile === 'system' ? 'System' : 'User'}</span>
+          </div>
+          <div class="tags">
+            ${g.is_current ? '<span class="tag keep">Current</span>' : ''}
+            ${g.is_booted ? '<span class="tag info">Booted</span>' : ''}
+            ${g.pinned ? '<span class="tag keep">Pinned</span>' : ''}
+          </div>
+        </div>
+        <div class="gen-body">
+          <div class="vault-title">${esc(g.note || g.label || (g.nixos_version ? `NixOS ${g.nixos_version}` : 'User Profile'))}</div>
+          <div class="mini-bar-wrap">
+            <div class="mini-bar-labels"><span>Unique: <strong>${fmtBytes(g.unique_bytes)}</strong></span><span>Closure: <strong>${fmtBytes(g.closure_bytes)}</strong></span></div>
+            <div class="mini-bar"><div class="mini-shared" style="width:${100-uniqPct}%"></div><div class="mini-unique" style="width:${uniqPct}%"></div></div>
+          </div>
+          <div style="font-size:11px;color:var(--n-muted);display:flex;justify-content:space-between;">
+            <span>${esc(g.created_at)}</span>
+            <span>Kernel: ${esc(g.kernel_version || '-')}</span>
+          </div>
+        </div>
+        <div class="gen-actions">
+          ${g.protected
+            ? `<span class="protected-note">Protected</span>`
+            : `<label class="del-check-label"><input type="checkbox" ${isSel ? 'checked' : ''} onchange="toggleDelete('${esc(g.id)}')" /><span>Delete</span></label>`
+          }
+          <div style="display:flex;gap:5px;">
+            <button class="btn btn-xs ${isCmp ? 'btn-soft' : ''}" onclick="toggleCompare('${esc(g.id)}')">${isCmp ? 'In Compare' : '+ Compare'}</button>
+            <button class="btn btn-xs" onclick="openInspector('${esc(g.profile)}', ${g.number})">Details</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('')}</div></div></div>`;
+}
+
+/* ── SECTION 3: GC ROOTS EXPLORER ───────────────────────── */
+async function renderGcRootsSection(vc) {
+  if (!state.gcroots) {
+    vc.innerHTML = `<div class="page-scroll"><div class="section-card"><div style="color:var(--n-muted);">Scanning GC roots and closure sizes...</div></div></div>`;
+    try {
+      const res = await fetch('/api/gcroots');
+      const data = await res.json();
+      state.gcroots = data.roots || [];
+      document.getElementById('nav-roots-count').textContent = state.gcroots.filter(r => r.category !== 'profile').length;
+    } catch (e) {
+      vc.innerHTML = `<div class="page-scroll"><div class="section-card" style="color:var(--danger);">Failed to load GC roots: ${esc(e.message)}</div></div>`;
+      return;
+    }
+  }
+  const showProfiles = state._showProfileRoots || false;
+  const list = state.gcroots.filter(r => showProfiles || r.category !== 'profile');
+  const nonProfCount = state.gcroots.filter(r => r.category !== 'profile').length;
+
+  vc.innerHTML = `
+    <div class="page-scroll"><div class="page-center">
+      <div class="section-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+          <div>
+            <strong style="font-size:14.5px;">GC Roots Explorer</strong>
+            <div style="font-size:11.5px;color:var(--n-muted);">${nonProfCount} non-profile symlink(s) pinning /nix/store paths. Unlinking stale project 'result' links lets GC reclaim their space.</div>
+          </div>
+          <div style="display:flex;gap:10px;align-items:center;">
+            <label class="del-check-label" style="color:var(--n-body);">
+              <input type="checkbox" ${showProfiles ? 'checked' : ''} onchange="state._showProfileRoots=this.checked;renderCurrentSection()" style="accent-color:var(--tiffany-600);" />
+              <span>Show profile roots</span>
+            </label>
+            <button class="btn btn-xs" onclick="state.gcroots=null;renderCurrentSection()">Rescan</button>
+          </div>
+        </div>
+        <div class="pane-list">
+          ${list.map(r => {
+            const catTag = r.category === 'result' ? 'warn' : (r.category === 'direnv' ? 'info' : (r.category === 'profile' ? 'keep' : ''));
+            return `
+              <div class="pane-item" style="padding:8px 10px;" data-gcroot-path="${esc(r.link_path)}" data-gcroot-removable="${r.removable ? '1' : '0'}" title="Right-click for quick actions">
+                <div style="min-width:0;flex:1;display:flex;flex-direction:column;gap:2px;">
+                  <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                    <span class="tag ${catTag}">${esc(r.category)}</span>
+                    <strong style="font-size:12px;">${esc(r.store_name)}</strong>
+                    ${r.closure_bytes != null ? `<span class="tag">${fmtBytes(r.closure_bytes)} closure</span>` : ''}
+                  </div>
+                  <span class="pane-item-name" title="${esc(r.link_path)}">${esc(r.link_path)}</span>
+                </div>
+                ${r.removable
+                  ? `<button class="btn btn-xs btn-danger-soft" onclick="unlinkGcRoot('${esc(r.link_path)}')">Unlink</button>`
+                  : `<span style="font-size:10.5px;color:var(--n-muted);">Read-only</span>`}
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    </div></div>
+  `;
+}
+
+async function unlinkGcRoot(linkPath) {
+  try {
+    const res = await fetch('/api/gcroots/remove', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ link_path: linkPath, human_confirmed: true })
+    });
+    const data = await res.json();
+    if (!res.ok) { showToast(data.error || 'Unlink failed'); return; }
+    state.gcroots = (state.gcroots || []).filter(r => r.link_path !== linkPath);
+    document.getElementById('nav-roots-count').textContent = state.gcroots.filter(r => r.category !== 'profile').length;
+    renderCurrentSection();
+    showToast('Symlink removed — run GC to reclaim space');
+  } catch (e) { showToast('Unlink failed: ' + e.message); }
+}
+
+/* ── SECTION 4: AUTOMATION & RETENTION POLICIES ─────────── */
+async function loadPolicySummary() {
+  try {
+    const res = await fetch('/api/policy');
+    if (!res.ok) return;
+    const data = await res.json();
+    state.policyPreview = data;
+    document.getElementById('nav-auto-count').textContent = data.matches.length;
+    if (state.section === 'automation') renderCurrentSection();
+  } catch (_) {}
+}
+
+function renderAutomationSection(vc) {
+  const data = state.policyPreview;
+  if (!data) {
+    vc.innerHTML = `<div class="page-scroll"><div class="section-card">Loading automation policies...</div></div>`;
+    loadPolicySummary();
+    return;
+  }
+  const p = data.policy;
+  const detected = data.detected_automations || [];
+  const hasConflict = detected.some(d => d.conflicts);
+  const detectedHtml = detected.length ? `
+    <div class="section-card" style="${hasConflict ? 'background:var(--warning-bg);' : ''}">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+        <div>
+          <strong style="font-size:13.5px;">Detected NixOS System Automations (${detected.length})</strong>
+          <div style="font-size:11.5px;color:var(--n-secondary);">
+            ${hasConflict
+              ? 'An active NixOS system timer (root) was detected. It runs via /etc/nixos/configuration.nix and does not clean XDG user profiles. Import its settings into NixCtrl below, or stop it to avoid duplicate runs.'
+              : 'Existing NixOS system maintenance timers detected.'}
+          </div>
+        </div>
+        <button class="btn btn-soft" onclick="importDetectedPolicy()">Import Settings into NixCtrl</button>
+      </div>
+      <div class="pane-list">
+        ${detected.map(d => `
+          <div class="pane-item" style="padding:8px 10px;background:var(--n-raised);">
+            <div style="min-width:0;flex:1;display:flex;flex-direction:column;gap:3px;">
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <strong style="font-size:12px;">${esc(d.unit)}</strong>
+                <span class="tag ${d.active ? (d.conflicts ? 'warn' : 'keep') : ''}">${d.active ? 'active' : esc(d.enabled)}</span>
+                ${d.schedule ? `<span class="tag info">${esc(d.schedule)}</span>` : ''}
+                ${d.parsed_max_age_days != null ? `<span class="tag">older than ${d.parsed_max_age_days}d</span>` : ''}
+                ${d.parsed_keep_last != null ? `<span class="tag">keep ${d.parsed_keep_last}</span>` : ''}
+              </div>
+              <div style="font-size:10.5px;color:var(--n-muted);overflow-wrap:anywhere;">
+                To disable declaratively in <code>/etc/nixos/configuration.nix</code>: <code>${esc(d.disable_nix_hint)}</code>
+              </div>
+            </div>
+            <div style="display:flex;gap:5px;flex-shrink:0;">
+              <button class="btn btn-xs" onclick="copyText('${esc(d.disable_nix_hint)}','NixOS option')">Copy Option</button>
+              ${d.active ? `<button class="btn btn-xs btn-danger-soft" onclick="stopSystemTimer('${esc(d.unit)}')">Stop Now</button>` : ''}
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  ` : '';
+
+  vc.innerHTML = `
+    <div class="page-scroll"><div class="page-center">
+      ${detectedHtml}
+      <div class="section-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <div>
+            <strong style="font-size:14.5px;">Retention &amp; Automation Policies</strong>
+            <div style="font-size:11.5px;color:var(--n-muted);">Current, Booted, and Pinned generations are always protected.</div>
+          </div>
+          <span class="tag keep">User Timer: ${esc(data.user_timer_status)}</span>
+        </div>
+
+        <div class="policy-grid">
+          <div class="section-card" style="margin:0;background:var(--n-surface);">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong style="font-size:12.5px;">NixOS System Profile</strong>
+              <label class="del-check-label" style="color:var(--n-body);"><input type="checkbox" id="pol-sys-enabled" ${p.system.enabled ? 'checked' : ''} style="accent-color:var(--tiffany-600);" /><span>Enabled</span></label>
+            </div>
+            <div class="policy-grid">
+              <label class="field-label"><span>Keep last N</span><input type="number" min="1" id="pol-sys-keep" class="field-input" value="${p.system.keep_last ?? ''}" /></label>
+              <label class="field-label"><span>Max age (days)</span><input type="number" min="1" id="pol-sys-days" class="field-input" value="${p.system.max_age_days ?? ''}" /></label>
+            </div>
+          </div>
+          <div class="section-card" style="margin:0;background:var(--n-surface);">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong style="font-size:12.5px;">User Profile</strong>
+              <label class="del-check-label" style="color:var(--n-body);"><input type="checkbox" id="pol-usr-enabled" ${p.user.enabled ? 'checked' : ''} style="accent-color:var(--tiffany-600);" /><span>Enabled</span></label>
+            </div>
+            <div class="policy-grid">
+              <label class="field-label"><span>Keep last N</span><input type="number" min="1" id="pol-usr-keep" class="field-input" value="${p.user.keep_last ?? ''}" /></label>
+              <label class="field-label"><span>Max age (days)</span><input type="number" min="1" id="pol-usr-days" class="field-input" value="${p.user.max_age_days ?? ''}" /></label>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;">
+          <label class="field-label" style="flex-direction:row;align-items:center;gap:6px;">
+            <span>Schedule:</span>
+            <select id="pol-schedule" class="field-input">
+              <option value="daily" ${p.schedule==='daily'?'selected':''}>Daily</option>
+              <option value="weekly" ${p.schedule==='weekly'?'selected':''}>Weekly</option>
+              <option value="monthly" ${p.schedule==='monthly'?'selected':''}>Monthly</option>
+            </select>
+          </label>
+          <label class="del-check-label" style="color:var(--n-body);"><input type="checkbox" id="pol-run-gc" ${p.run_gc?'checked':''} style="accent-color:var(--tiffany-600);" /><span>Run GC</span></label>
+          <label class="del-check-label" style="color:var(--n-body);"><input type="checkbox" id="pol-update-boot" ${p.update_boot?'checked':''} style="accent-color:var(--tiffany-600);" /><span>Update boot menu</span></label>
+          <label class="del-check-label" style="color:var(--tiffany-700);" title="Installs ~/.config/systemd/user/nixctrl-cleanup.timer to auto-prune User Profile &amp; Home Manager generations without root (separate from root nix-gc.timer).">
+            <input type="checkbox" id="pol-user-timer" ${p.user_timer_enabled?'checked':''} style="accent-color:var(--tiffany-600);" />
+            <span>Auto-run User Profile timer (<code>nixctrl-cleanup.timer</code>)</span>
+          </label>
+        </div>
+        <div style="font-size:11px;color:var(--n-muted);">
+          User Profile timer runs in your user session (no root needed) to prune <code>~/.local/state/nix/profiles/*</code>. System generations are cleaned via <strong>Run Policy Now</strong> or your declarative <code>configuration.nix</code> snippet below.
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;padding-top:8px;border-top:1px solid var(--n-rule);">
+          <label class="del-check-label" style="color:var(--n-body);"><input type="checkbox" id="pol-run-confirm" /><span>Confirm immediate cleanup</span></label>
+          <div style="display:flex;gap:8px;">
+            <button class="btn" id="btn-save-pol" onclick="savePolicy()">Save Policy &amp; Timer</button>
+            <button class="btn btn-primary" id="btn-run-pol" onclick="runPolicyNow()">Run Policy Now</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-card">
+        <div class="section-label"><span>Policy Impact Preview</span><span style="color:var(--warning);text-transform:none;">${data.matches.length} matching · Frees ~${fmtBytes(data.reclaimable_bytes)}</span></div>
+        <div class="pkg-list" style="max-height:170px;">
+          ${data.matches.length ? data.matches.map(m => `<div class="pkg-row"><span><strong>${esc(m.profile)} #${m.number}</strong> · ${esc(m.created_at)}</span><span style="color:var(--n-muted);">${esc(m.reason)}</span></div>`).join('') : '<div style="font-size:11.5px;color:var(--n-muted);padding:4px;">No generations currently match this policy.</div>'}
+        </div>
+      </div>
+
+      <div class="section-card">
+        <div class="section-label"><span>Declarative NixOS Config Snippet</span><button class="btn btn-xs" onclick="copyText(document.getElementById('pol-nix-snippet').textContent,'NixOS snippet')">Copy</button></div>
+        <pre class="pkg-list" id="pol-nix-snippet" style="font-size:11px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;">${esc(data.nixos_config_snippet || '')}</pre>
+      </div>
+
+      <div class="section-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <strong style="font-size:13.5px;">Timer Schedule &amp; Run History</strong>
+          <button class="btn btn-xs" onclick="loadTimerLogs()">Load / Refresh Logs</button>
+        </div>
+        ${state.timerLogs ? `
+          ${(state.timerLogs.timers_summary || []).length ? `<pre class="pkg-list" style="max-height:110px;font-size:10.5px;font-family:monospace;white-space:pre-wrap;">${esc(state.timerLogs.timers_summary.join('\n'))}</pre>` : ''}
+          <div class="section-label"><span>nix-gc.service (System)</span></div>
+          <pre class="pkg-list" style="max-height:140px;font-size:10.5px;font-family:monospace;white-space:pre-wrap;">${esc((state.timerLogs.system_gc_logs || []).join('\n') || 'No recent system GC logs.')}</pre>
+          <div class="section-label"><span>nixctrl-cleanup.service (User Timer)</span></div>
+          <pre class="pkg-list" style="max-height:140px;font-size:10.5px;font-family:monospace;white-space:pre-wrap;">${esc((state.timerLogs.user_timer_logs || []).join('\n') || 'No recent user timer logs.')}</pre>
+        ` : `<div style="font-size:11.5px;color:var(--n-muted);">Click "Load / Refresh Logs" to inspect recent cleanup runs from journalctl.</div>`}
+      </div>
+    </div></div>
+  `;
+}
+
+async function loadTimerLogs() {
+  try {
+    const res = await fetch('/api/policy/logs');
+    if (res.ok) {
+      state.timerLogs = await res.json();
+      renderCurrentSection();
+    }
+  } catch (e) { showToast('Failed to load timer logs: ' + e.message); }
+}
+
+function readPolicyForm() {
+  const numOrNull = (id) => {
+    const v = document.getElementById(id).value.trim();
+    const n = parseInt(v, 10);
+    return Number.isFinite(n) && n >= 1 ? n : null;
+  };
+  return {
+    system: { enabled: document.getElementById('pol-sys-enabled').checked, keep_last: numOrNull('pol-sys-keep'), max_age_days: numOrNull('pol-sys-days') },
+    user: { enabled: document.getElementById('pol-usr-enabled').checked, keep_last: numOrNull('pol-usr-keep'), max_age_days: numOrNull('pol-usr-days') },
+    run_gc: document.getElementById('pol-run-gc').checked,
+    update_boot: document.getElementById('pol-update-boot').checked,
+    schedule: document.getElementById('pol-schedule').value,
+    user_timer_enabled: document.getElementById('pol-user-timer').checked
+  };
+}
+
+async function importDetectedPolicy() {
+  try {
+    const res = await fetch('/api/policy/import', { method: 'POST' });
+    const data = await res.json();
+    if (!res.ok) { showToast(data.error || 'Import failed'); return; }
+    const preview = data.preview || data;
+    state.policyPreview = preview;
+    document.getElementById('nav-auto-count').textContent = preview.matches.length;
+    renderCurrentSection();
+    showToast(data.summary || 'Imported detected NixOS automation settings');
+  } catch (e) { showToast('Import failed: ' + e.message); }
+}
+
+async function stopSystemTimer(unit) {
+  try {
+    const res = await fetch('/api/policy/disable-timer', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ unit, human_confirmed: true })
+    });
+    const data = await res.json();
+    if (!res.ok) { showToast(data.error || 'Failed to stop timer'); return; }
+    showOutput(`Stopped ${unit}`, data.message);
+    await loadPolicySummary();
+  } catch (e) { showToast('Stop timer failed: ' + e.message); }
+}
+
+async function savePolicy() {
+  const btn = document.getElementById('btn-save-pol');
+  btn.disabled = true;
+  try {
+    const res = await fetch('/api/policy', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(readPolicyForm()) });
+    const data = await res.json();
+    if (!res.ok) { showToast(data.error || 'Save failed'); return; }
+    state.policyPreview = data.preview;
+    document.getElementById('nav-auto-count').textContent = data.preview.matches.length;
+    renderCurrentSection();
+    showToast(data.timer_message || 'Policy saved');
+  } catch (e) { showToast('Save failed: ' + e.message); }
+  finally { btn.disabled = false; }
+}
+
+async function runPolicyNow() {
+  if (!document.getElementById('pol-run-confirm').checked) { showToast('Check "Confirm immediate cleanup" first.'); return; }
+  const btn = document.getElementById('btn-run-pol');
+  btn.disabled = true;
+  try {
+    const res = await fetch('/api/policy/run', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ policy: readPolicyForm(), human_confirmed: true }) });
+    const data = await res.json();
+    if (data.errors?.length) showOutput('Policy Cleanup Errors', data.errors.join('\n'));
+    else showToast(`Cleaned ${data.deleted.length} generation(s)`);
+    await refreshAll();
+  } catch (e) { showToast('Policy run failed: ' + e.message); }
+  finally { btn.disabled = false; }
+}
+
+/* ── SECTION 5: DISK, BLOAT TREEMAP, BOOT MENU & DRY-RUN ── */
+async function renderDiskSection(vc) {
+  if (!state.bloat) {
+    fetch('/api/bloat').then(r => r.json()).then(d => {
+      state.bloat = d;
+      if (state.section === 'disk') renderDiskSection(vc);
+    }).catch(() => {});
+  }
+  if (!state.nixCache) {
+    fetch('/api/cache').then(r => r.json()).then(d => {
+      state.nixCache = d;
+      if (state.section === 'disk') renderDiskSection(vc);
+    }).catch(() => {});
+  }
+  if (!state.nixConfig) {
+    fetch('/api/nix-config').then(r => r.json()).then(d => {
+      state.nixConfig = d;
+      if (state.section === 'disk') renderDiskSection(vc);
+    }).catch(() => {});
+  }
+  const s = state.store_stats;
+  const b = state.boot_stats;
+  const nc = state.nixCache;
+  const cfg = state.nixConfig;
+  const bloatItems = state.bloat?.items || [];
+  const maxSz = bloatItems.length ? bloatItems[0].size_bytes : 1;
+  const curSys = state.generations.find(g => g.profile === 'system' && g.is_current);
+  const bm = state.bootMenu;
+
+  const tileColors = ['var(--tiffany-100)', 'var(--info-bg)', 'var(--warning-bg)', 'var(--n-hover)'];
+
+  vc.innerHTML = `
+    <div class="page-scroll"><div class="page-center" style="max-width:880px;">
+      <div class="policy-grid">
+        <div class="section-card">
+          <div class="section-label"><span>/nix/store Volume</span><span>${s ? s.used_percent.toFixed(0) + '%' : '-'}</span></div>
+          <div style="font-size:18px;font-weight:700;">${s ? fmtBytes(s.used_bytes) : '-'} <span style="font-size:12px;font-weight:400;color:var(--n-muted);">/ ${s ? fmtBytes(s.total_bytes) : '-'}</span></div>
+          <div class="stacked-bar"><div class="seg-base" style="width:${s ? Math.min(100, s.used_percent) : 0}%"></div></div>
+          <div style="font-size:11.5px;color:var(--n-muted);">Available: <strong>${s ? fmtBytes(s.available_bytes) : '-'}</strong></div>
+        </div>
+        <div class="section-card">
+          <div class="section-label"><span>/boot Partition</span><span>${b ? b.used_percent.toFixed(0) + '%' : 'N/A'}</span></div>
+          <div style="font-size:18px;font-weight:700;color:${b && b.used_percent >= 90 ? 'var(--danger)' : (b && b.used_percent >= 75 ? 'var(--warning)' : 'var(--n-ink)')};">${b ? fmtBytes(b.used_bytes) : '-'} <span style="font-size:12px;font-weight:400;color:var(--n-muted);">/ ${b ? fmtBytes(b.total_bytes) : '-'}</span></div>
+          <div class="stacked-bar"><div class="seg-base" style="width:${b ? Math.min(100, b.used_percent) : 0}%;background:${b && b.used_percent >= 90 ? 'var(--danger-soft)' : (b && b.used_percent >= 75 ? 'var(--honey-marker)' : 'var(--tiffany-400)')};"></div></div>
+          <div style="font-size:11.5px;color:var(--n-muted);">Available: <strong>${b ? fmtBytes(b.available_bytes) : '-'}</strong></div>
+        </div>
+      </div>
+
+      <div class="section-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <div>
+            <strong style="font-size:14px;">Heaviest Store Paths (Bloat Treemap)</strong>
+            <div style="font-size:11.5px;color:var(--n-muted);">Top ${bloatItems.length} largest paths across your generations. Click any tile to see why it is installed.</div>
+          </div>
+          <span class="tag">${state.bloat ? fmtBytes(state.bloat.total_generations_bytes) + ' total' : 'Loading...'}</span>
+        </div>
+        <div class="treemap">
+          ${bloatItems.map((it, idx) => {
+            const weight = Math.max(12, Math.round((it.size_bytes / maxSz) * 42));
+            const bg = it.in_protected ? tileColors[idx % tileColors.length] : 'var(--danger-bg)';
+            const clickAttr = curSys ? `onclick="showWhyDepends('${esc(curSys.store_path)}','${esc(it.store_path)}','${esc(it.name)}')"` : '';
+            return `
+              <button class="tree-tile" style="flex:${weight} 1 ${Math.max(115, weight * 5)}px;background:${bg};" data-gen-store="${esc(curSys ? curSys.store_path : '')}" data-pkg-store="${esc(it.store_path)}" data-pkg-name="${esc(it.name)}" ${clickAttr} title="Click to see why ${esc(it.name)} is installed · Right-click for actions">
+                <span class="tree-tile-name">${esc(it.name)}</span>
+                <span class="tree-tile-sz">${fmtBytes(it.size_bytes)} · ${it.ref_count} gen${it.ref_count===1?'':'s'}</span>
+              </button>
+            `;
+          }).join('')}
+        </div>
+      </div>
+
+      <div class="section-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <div>
+            <strong style="font-size:14px;">Boot Menu Manager (systemd-boot)</strong>
+            <div style="font-size:11.5px;color:var(--n-muted);">Inspect <code>/boot/loader/loader.conf</code> and installed boot entries.</div>
+          </div>
+          <button class="btn btn-soft" id="btn-load-boot" onclick="loadBootMenu()">Inspect Boot Menu (pkexec)</button>
+        </div>
+        ${bm ? (bm.ok ? `
+          <div class="kv-table">
+            <span class="kv-k">Timeout</span><span class="kv-v">${esc(bm.loader_timeout || 'default')}</span>
+            <span class="kv-k">Default Entry</span><span class="kv-v">${esc(bm.default_entry || 'latest')}</span>
+          </div>
+          <div class="pane-list">
+            ${bm.entries.map(e => `
+              <div class="pane-item" style="padding:7px 10px;">
+                <div style="min-width:0;flex:1;">
+                  <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                    <strong style="font-size:12px;">${esc(e.title)}</strong>
+                    ${e.is_default ? '<span class="tag keep">Default</span>' : ''}
+                    ${e.version ? `<span class="tag">${esc(e.version)}</span>` : ''}
+                  </div>
+                  <div class="pane-item-name">${esc(e.filename)}</div>
+                </div>
+                ${!e.is_default ? `<button class="btn btn-xs btn-soft" onclick="setBootOneshot('${esc(e.filename)}')" title="Boot this entry ONE TIME on next reboot, then automatically revert to your default">Boot Once</button>` : ''}
+              </div>`).join('')}
+          </div>
+        ` : `<div style="font-size:11.5px;color:var(--danger);">${esc(bm.error || 'Could not read boot menu.')}</div>`)
+        : `<div style="font-size:11.5px;color:var(--n-muted);">Click "Inspect Boot Menu" to read <code>/boot/loader/entries</code> (read-only) and optionally set a safe <strong>Boot Once</strong> entry.</div>`}
+      </div>
+
+      <div class="section-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <div>
+            <strong style="font-size:14px;">Binary Caches &amp; Nix Config Health</strong>
+            <div style="font-size:11.5px;color:var(--n-muted);">Checks configured substituters (<code>/nix-cache-info</code>) and build settings to diagnose slow or local-source builds.</div>
+          </div>
+          <button class="btn btn-xs" onclick="state.nixConfig=null;renderCurrentSection()">Recheck</button>
+        </div>
+        ${cfg ? `
+          <div class="kv-table">
+            <span class="kv-k">Build Jobs / Cores</span><span class="kv-v">max-jobs = ${esc(cfg.max_jobs)} · cores = ${esc(cfg.cores)}</span>
+            <span class="kv-k">Auto-Optimise</span><span class="kv-v">${cfg.auto_optimise_store ? 'Enabled' : 'Disabled (manual nix-store --optimise)'}</span>
+            <span class="kv-k">Trusted Users</span><span class="kv-v">${esc((cfg.trusted_users || []).join(', ') || '-')} ${cfg.current_user_trusted ? '(your user is trusted)' : '(current user not trusted — flake extra substituters ignored)'}</span>
+          </div>
+          <div class="pane-list">
+            ${(cfg.substituters || []).map(sub => `
+              <div class="pane-item" style="padding:7px 10px;">
+                <span class="pane-item-name">${esc(sub.url)}</span>
+                <span class="tag ${sub.ok ? 'keep' : 'del'}">${sub.ok ? `${sub.status_code} OK · ${sub.latency_ms}ms` : 'Unreachable'}</span>
+              </div>`).join('')}
+          </div>
+        ` : `<div style="font-size:11.5px;color:var(--n-muted);">Probing binary caches...</div>`}
+      </div>
+
+      <div class="section-card">
+        <strong style="font-size:14px;">Maintenance, Store Integrity &amp; Dry-Run Rebuild</strong>
+        <p style="font-size:12px;color:var(--n-body);">Run <code>nix-collect-garbage</code>, hardlink deduplication (<code>nix-store --optimise</code>), store integrity verification (<code>nix-store --verify</code>), or preview pending system changes with <code>nixos-rebuild dry-activate</code>.</p>
+        <label class="field-label" style="max-width:300px;">
+          <span>Optional: delete generations older than N days</span>
+          <input type="number" min="1" id="gc-days" class="field-input" placeholder="Leave blank to keep generations" />
+        </label>
+        <label class="del-check-label" style="color:var(--n-body);">
+          <input type="checkbox" id="gc-confirm-check" style="accent-color:var(--tiffany-600);" />
+          <span>I confirm running privileged maintenance (requires pkexec)</span>
+        </label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-primary" id="btn-run-gc" onclick="executeGc()">Run Garbage Collector</button>
+          <button class="btn btn-soft" id="btn-run-opt" onclick="executeOptimise()">Optimise Store (Hardlink)</button>
+          <button class="btn" id="btn-run-dry" onclick="executeDryActivate()">Dry-Run Rebuild Preview</button>
+          <button class="btn" id="btn-verify-fast" onclick="executeVerifyStore(false)" title="Fast read-only DB &amp; path existence check (no root required)">Quick Verify Store (~1s)</button>
+          <button class="btn btn-danger-soft" id="btn-verify-deep" onclick="executeVerifyStore(true)" title="Deep content hash verification &amp; repair (slow, requires pkexec)">Deep Verify &amp; Repair</button>
+        </div>
+      </div>
+
+      <div class="section-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <div>
+            <strong style="font-size:14px;">Nix Eval &amp; Tarball Cache (<code>~/.cache/nix</code>)</strong>
+            <div style="font-size:11.5px;color:var(--n-muted);"><code>nix-collect-garbage</code> never cleans your user eval &amp; tarball cache. Safe to clear anytime.</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span class="tag">${nc ? fmtBytes(nc.total_bytes) : 'Scanning...'}</span>
+            <button class="btn btn-xs btn-danger-soft" id="btn-clear-cache" onclick="clearNixCache()" ${!nc || nc.total_bytes === 0 ? 'disabled' : ''}>Clear Cache</button>
+          </div>
+        </div>
+        ${nc && nc.entries.length ? `
+          <div class="pane-list">
+            ${nc.entries.slice(0, 10).map(e => `<div class="pane-item"><span class="pane-item-name">${esc(e.name)}</span><span class="pane-item-sz">${fmtBytes(e.size_bytes)}</span></div>`).join('')}
+          </div>` : `<div style="font-size:11.5px;color:var(--n-muted);">Cache is empty.</div>`}
+      </div>
+    </div></div>
+  `;
+}
+
+async function clearNixCache() {
+  const btn = document.getElementById('btn-clear-cache');
+  if (btn) btn.disabled = true;
+  try {
+    const res = await fetch('/api/cache/clear', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ human_confirmed: true })
+    });
+    const data = await res.json();
+    if (!res.ok) { showToast(data.error || 'Cache clear failed'); return; }
+    showToast(`Cleared ~/.cache/nix (${fmtBytes(data.freed_bytes)} freed)`);
+    state.nixCache = null;
+    renderCurrentSection();
+  } catch (e) { showToast('Cache clear failed: ' + e.message); }
+}
+
+async function loadBootMenu() {
+  const btn = document.getElementById('btn-load-boot');
+  if (btn) { btn.disabled = true; btn.textContent = 'Loading...'; }
+  try {
+    const res = await fetch('/api/boot-menu', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ human_confirmed: true })
+    });
+    state.bootMenu = await res.json();
+    renderCurrentSection();
+  } catch (e) {
+    showToast('Boot menu load failed: ' + e.message);
+  }
+}
+
+async function setBootOneshot(entry) {
+  try {
+    const res = await fetch('/api/boot-oneshot', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ entry, human_confirmed: true })
+    });
+    const data = await res.json();
+    showToast(data.ok ? `Boot-once set to ${entry}` : 'Boot-once failed');
+    showOutput(`bootctl set-oneshot ${entry}`, data.output || data.error || 'Done.');
+  } catch (e) {
+    showToast('Boot-once failed: ' + e.message);
+  }
+}
+
+async function executeVerifyStore(deepRepair) {
+  if (deepRepair && !document.getElementById('gc-confirm-check')?.checked) {
+    showToast('Check confirmation first for Deep Verify & Repair.');
+    return;
+  }
+  const btn = document.getElementById(deepRepair ? 'btn-verify-deep' : 'btn-verify-fast');
+  if (btn) btn.disabled = true;
+  showOutput(
+    deepRepair ? 'Deep Store Verify & Repair' : 'Quick Store Verification',
+    deepRepair ? 'Running nix-store --verify --check-contents --repair (this may take several minutes)...' : 'Running nix-store --verify...'
+  );
+  try {
+    const res = await fetch('/api/verify-store', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ deep_repair: deepRepair, human_confirmed: true })
+    });
+    const data = await res.json();
+    document.getElementById('output-modal-body').textContent = data.output || data.error || 'Completed.';
+    showToast(data.ok ? 'Store verification passed' : 'Verification reported issues');
+  } catch (e) {
+    document.getElementById('output-modal-body').textContent = 'Error: ' + e.message;
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+async function executeDryActivate() {
+  if (!document.getElementById('gc-confirm-check')?.checked) { showToast('Check confirmation first.'); return; }
+  const btn = document.getElementById('btn-run-dry');
+  btn.disabled = true;
+  btn.textContent = 'Running dry-activate...';
+  try {
+    const res = await fetch('/api/dry-activate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ human_confirmed: true })
+    });
+    const data = await res.json();
+    showToast(data.ok ? 'Dry-run complete' : 'Dry-run failed');
+    showOutput('nixos-rebuild dry-activate', data.output || 'Done.');
+  } catch (e) {
+    showToast('Dry-run failed: ' + e.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Dry-Run Rebuild Preview';
+  }
+}
+
+/* ── SECTION 6: BOOT & SERVICE HEALTH ───────────────────── */
+async function loadHealthSummary() {
+  try {
+    const res = await fetch('/api/health');
+    if (!res.ok) return;
+    const h = await res.json();
+    state.health = h;
+    const badge = document.getElementById('nav-health-badge');
+    if (badge) {
+      const cnt = (h.failed_units || []).length;
+      badge.textContent = cnt > 0 ? `${cnt} err` : 'OK';
+      badge.style.color = cnt > 0 ? 'var(--danger)' : 'var(--tiffany-700)';
+    }
+    if (state.section === 'health') renderCurrentSection();
+  } catch (_) {}
+}
+
+async function renderHealthSection(vc) {
+  if (!state.health) {
+    vc.innerHTML = `<div class="page-scroll"><div class="section-card">Checking systemd units &amp; boot journal...</div></div>`;
+    await loadHealthSummary();
+    return;
+  }
+  const h = state.health;
+  const failed = h.failed_units || [];
+  const errs = h.boot_errors || [];
+
+  vc.innerHTML = `
+    <div class="page-scroll"><div class="page-center">
+      <div class="section-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+          <div>
+            <strong style="font-size:14.5px;">Boot &amp; Systemd Service Health</strong>
+            <div style="font-size:11.5px;color:var(--n-muted);">${esc(h.boot_time || 'Boot timing unavailable')}</div>
+          </div>
+          <button class="btn btn-xs" onclick="state.health=null;renderCurrentSection()">Recheck</button>
+        </div>
+
+        <div class="section-label"><span>Failed Units (${failed.length})</span></div>
+        ${failed.length
+          ? `<div class="pane-list">${failed.map(u => `
+              <div class="pane-item" style="padding:8px 10px;">
+                <div style="min-width:0;flex:1;">
+                  <div style="display:flex;align-items:center;gap:6px;">
+                    <span class="tag del">${esc(u.scope)}</span>
+                    <strong style="font-size:12px;">${esc(u.unit)}</strong>
+                    <span class="tag">${esc(u.sub)}</span>
+                  </div>
+                  <div style="font-size:11px;color:var(--n-muted);">${esc(u.description)}</div>
+                </div>
+                <button class="btn btn-xs btn-soft" onclick="restartUnit('${esc(u.unit)}','${esc(u.scope)}')">Restart</button>
+              </div>`).join('')}</div>`
+          : `<div class="tag keep" style="align-self:flex-start;">All systemd system &amp; user units are healthy (0 failed)</div>`}
+      </div>
+
+      <div class="section-card">
+        <div class="section-label"><span>Recent Boot Errors (journalctl -b -p err · ${errs.length})</span></div>
+        <pre class="pkg-list" style="max-height:340px;font-size:10.5px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;">${esc(errs.length ? errs.join('\n') : 'No priority-err messages recorded in this boot.')}</pre>
+      </div>
+    </div></div>
+  `;
+}
+
+async function restartUnit(unit, scope) {
+  try {
+    const res = await fetch('/api/health/restart', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ unit, scope, human_confirmed: true })
+    });
+    const data = await res.json();
+    showToast(data.ok ? `Restarted ${unit}` : (data.output || 'Restart failed'));
+    state.health = null;
+    renderCurrentSection();
+  } catch (e) { showToast('Restart failed: ' + e.message); }
+}
+
+/* ── SECTION 7: FLAKES & NIXOS CONFIG ───────────────────── */
+async function renderFlakesSection(vc) {
+  if (!state.flakeReport) {
+    vc.innerHTML = `<div class="page-scroll"><div class="section-card">Inspecting flake.lock &amp; /etc/nixos modules...</div></div>`;
+    try {
+      const q = state.flakePathInput ? `?path=${encodeURIComponent(state.flakePathInput)}` : '';
+      const res = await fetch('/api/flakes' + q);
+      state.flakeReport = await res.json();
+    } catch (e) {
+      vc.innerHTML = `<div class="page-scroll"><div class="section-card" style="color:var(--danger);">Failed to inspect flakes: ${esc(e.message)}</div></div>`;
+      return;
+    }
+  }
+  const r = state.flakeReport;
+  vc.innerHTML = `
+    <div class="page-scroll"><div class="page-center">
+      <div class="section-card">
+        <strong style="font-size:14.5px;">Flake Inputs &amp; Lockfile Age</strong>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <input type="text" id="flake-path-in" class="field-input" style="flex:1;" placeholder="Path to flake directory or flake.lock (auto-detects /etc/nixos &amp; ~/Projects/nixos-*)" value="${esc(state.flakePathInput)}" onkeydown="if(event.key==='Enter') applyFlakePath()" />
+          <button class="btn btn-primary" onclick="applyFlakePath()">Inspect</button>
+        </div>
+        <div style="font-size:11.5px;color:var(--n-muted);">${r.lock_path ? `Loaded: <code>${esc(r.lock_path)}</code>` : 'No flake.lock found in default paths — enter a flake directory above.'}</div>
+        ${r.inputs.length ? `
+          <div class="pane-list">
+            ${r.inputs.map(inp => `
+              <div class="pane-item" style="padding:7px 10px;">
+                <div style="min-width:0;flex:1;">
+                  <div style="display:flex;align-items:center;gap:7px;">
+                    <strong style="font-size:12px;">${esc(inp.name)}</strong>
+                    ${inp.rev ? `<span class="mono-pill">${esc(inp.rev)}</span>` : ''}
+                    ${inp.age_days != null ? `<span class="tag ${inp.age_days > 30 ? 'warn' : 'keep'}">${inp.age_days}d old</span>` : ''}
+                  </div>
+                  <div class="pane-item-name">${esc(inp.source)} ${inp.last_modified ? `· ${esc(inp.last_modified)}` : ''}</div>
+                </div>
+              </div>`).join('')}
+          </div>` : ''}
+      </div>
+
+      <div class="section-card">
+        <div class="section-label"><span>/etc/nixos Modules (${(r.nixos_modules || []).length})</span></div>
+        <div class="pill-wrap">
+          ${(r.nixos_modules || []).map(m => `<span class="mono-pill">${esc(m)}</span>`).join('') || '<span style="font-size:11.5px;color:var(--n-muted);">No .nix modules found in /etc/nixos</span>'}
+        </div>
+      </div>
+
+      <div class="section-card">
+        <div class="section-label"><span>Active Nix Channels (${(r.channels || []).length})</span></div>
+        <div class="pill-wrap">
+          ${(r.channels || []).map(c => `<span class="mono-pill">${esc(c)}</span>`).join('') || '<span style="font-size:11.5px;color:var(--n-muted);">No channels configured (flake-only or root channels unreadable).</span>'}
+        </div>
+      </div>
+    </div></div>
+  `;
+}
+
+function applyFlakePath() {
+  const v = document.getElementById('flake-path-in')?.value.trim() || '';
+  state.flakePathInput = v;
+  localStorage.setItem('nixctrl.flakePath', v);
+  state.flakeReport = null;
+  renderCurrentSection();
+}
+
+/* ── PACKAGE PROVENANCE (WHY-DEPENDS) & MARKDOWN EXPORT ─── */
+async function showWhyDepends(genStore, pkgStore, pkgName) {
+  showOutput(`Why is "${pkgName}" installed?`, 'Running nix why-depends...');
+  try {
+    const res = await fetch(`/api/why-depends?gen_store=${encodeURIComponent(genStore)}&pkg_store=${encodeURIComponent(pkgStore)}`);
+    const data = await res.json();
+    document.getElementById('output-modal-body').textContent = (data.lines || []).join('\n') || data.error || 'No dependency path found.';
+  } catch (e) {
+    document.getElementById('output-modal-body').textContent = 'Error: ' + e.message;
+  }
+}
+
+function downloadMarkdown(filename, content) {
+  const blob = new Blob([content], { type: 'text/markdown;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast(`Exported ${filename}`);
+}
+
+function exportSingleReport(id) {
+  const g = state.generations.find(x => x.id === id);
+  if (!g) return;
+  const d = state.detailCache[id];
+  const lines = [
+    `# NixCtrl Snapshot Report: ${g.profile} #${g.number}`,
+    ``,
+    `- **Created:** ${g.created_at}`,
+    `- **Store Path:** \`${g.store_path}\``,
+    `- **Closure Size:** ${fmtBytes(g.closure_bytes)} (Unique: ${fmtBytes(g.unique_bytes)})`,
+    `- **NixOS Version:** ${g.nixos_version || 'User Profile'}`,
+    `- **Kernel:** ${g.kernel_version || '-'}`,
+    `- **Binaries:** ${g.bin_count}`,
+    g.note ? `- **Note:** ${g.note}` : '',
+    ``
+  ].filter(Boolean);
+  if (d?.unique_paths?.length) {
+    lines.push(`## Top Unique Store Paths (${d.unique_paths.length})`);
+    d.unique_paths.slice(0, 25).forEach(p => lines.push(`- \`${p.name}\` (${fmtBytes(p.size_bytes)})`));
+  }
+  downloadMarkdown(`nixctrl-${g.profile}-${g.number}.md`, lines.join('\n'));
+}
+
+function exportCompareReport() {
+  const gens = state.compareIds.map(id => state.generations.find(g => g.id === id)).filter(Boolean);
+  if (!gens.length) return;
+  const base = gens[0];
+  const lines = [`# NixCtrl Comparison Report`, ``, `| Gen | Profile | Created | Closure | Unique | Kernel |`, `|---|---|---|---|---|---|`];
+  gens.forEach(g => lines.push(`| #${g.number} | ${g.profile} | ${g.created_at} | ${fmtBytes(g.closure_bytes)} | ${fmtBytes(g.unique_bytes)} | ${g.kernel_version || '-'} |`));
+  gens.slice(1).forEach(g => {
+    const key = `${base.profile}:${g.number}->${base.number}`;
+    const d = state.diffCache[key];
+    if (d) {
+      lines.push(``, `## Diff #${g.number} → #${base.number}`);
+      if (d.subsystem_changes?.length) {
+        lines.push(`### Key Subsystems`);
+        d.subsystem_changes.forEach(sc => lines.push(`- **${sc.name}:** ${sc.from_version || 'none'} → ${sc.to_version || 'none'}`));
+      }
+      lines.push(`- Added packages (${d.added_packages.length}): ${d.added_packages.slice(0, 20).join(', ') || 'none'}`);
+      lines.push(`- Removed packages (${d.removed_packages.length}): ${d.removed_packages.slice(0, 20).join(', ') || 'none'}`);
+    }
+  });
+  downloadMarkdown(`nixctrl-compare-${gens.map(g => g.number).join('-')}.md`, lines.join('\n'));
+}
+
+/* ── SECTION 8: MCP SERVER ──────────────────────────────── */
+function renderMcpSection(vc) {
+  vc.innerHTML = `
+    <div class="page-scroll"><div class="page-center" style="max-width:740px;">
+      <div class="section-card">
+        <strong style="font-size:14.5px;">NixCtrl MCP Server</strong>
+        <p style="font-size:12px;color:var(--n-body);">Connect AI agents to inspect NixOS profiles, generations, storage analytics, and diffs. Deletion stays strictly human-verified in NixCtrl.</p>
+        <div class="kv-table">
+          <span class="kv-k">HTTP Endpoint</span><span class="kv-v">http://127.0.0.1:7879/mcp</span>
+          <span class="kv-k">Stdio Command</span><span class="kv-v">nixctrl mcp</span>
+          <span class="kv-k">Tools</span><span class="kv-v">list_profiles, get_store_stats, list_generations, get_generation_detail, diff_generations</span>
+        </div>
+      </div>
+    </div></div>
+  `;
+}
+
+/* ── SECTION 9: SETTINGS & APPEARANCE ───────────────────── */
+function onScaleSliderInput(rawVal) {
+  const res = applyMagneticScale(rawVal);
+  const slider = document.getElementById('a11y-scale-slider');
+  if (slider && res.snapped) slider.value = String(res.value);
+  state.settings.scalePct = res.value;
+  localStorage.setItem('nixctrl.scalePct', String(res.value));
+  applySettings();
+  const lbl = document.getElementById('a11y-scale-val');
+  if (lbl) lbl.textContent = `${res.value}%${res.snapped ? ' (Locked)' : ''}`;
+  document.querySelectorAll('.scale-stop-btn').forEach(b => {
+    b.classList.toggle('active', parseInt(b.dataset.stop, 10) === res.value);
+  });
+}
+
+function setExactScale(pct) {
+  state.settings.scalePct = pct;
+  localStorage.setItem('nixctrl.scalePct', String(pct));
+  applySettings();
+  renderCurrentSection();
+  showToast(`Interface scale set to ${pct}%`);
+}
+
+function updateSetting(key, value) {
+  state.settings[key] = value;
+  localStorage.setItem('nixctrl.' + key, value);
+  applySettings();
+  renderCurrentSection();
+  showToast('Setting updated');
+}
+
+function resetPaneLayout() {
+  ['leftW', 'rightW', 'compareH', 'rail'].forEach(k => localStorage.removeItem('nixctrl.' + k));
+  const root = document.documentElement;
+  root.style.setProperty('--left-pane-w', '218px');
+  root.style.setProperty('--right-pane-w', '316px');
+  root.style.setProperty('--compare-h', '224px');
+  state.railCollapsed = false;
+  document.getElementById('app-shell').classList.remove('rail-collapsed');
+  showToast('Pane layout reset to defaults');
+}
+
+function renderSettingsSection(vc) {
+  const s = state.settings;
+  const optBtn = (key, val, label) =>
+    `<button class="btn ${s[key] === val ? 'btn-primary' : ''}" onclick="updateSetting('${key}','${val}')">${label}</button>`;
+
+  vc.innerHTML = `
+    <div class="page-scroll"><div class="page-center" style="max-width:780px;">
+      <div class="section-card">
+        <div>
+          <strong style="font-size:14.5px;">Appearance</strong>
+          <div style="font-size:11.5px;color:var(--n-muted);">Customize NixCtrl's Cupertino palette, density, and motion.</div>
+        </div>
+
+        <div class="field-label">
+          <span>Theme</span>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:2px;">
+            ${optBtn('theme', 'system', 'Auto (Follow NixOS)')}
+            ${optBtn('theme', 'light', 'Light (Warm Neutral)')}
+            ${optBtn('theme', 'dark', 'Dark (Slate)')}
+          </div>
+        </div>
+
+        <div class="field-label">
+          <span>Accent Palette</span>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:2px;">
+            ${optBtn('accent', 'auto', 'Auto (Follow NixOS)')}
+            ${optBtn('accent', 'tiffany', 'Muted Tiffany')}
+            ${optBtn('accent', 'nix', 'NixOS Blue')}
+            ${optBtn('accent', 'periwinkle', 'Muted Periwinkle')}
+            ${optBtn('accent', 'sage', 'Muted Sage')}
+            ${optBtn('accent', 'ink', 'Warm Ink')}
+          </div>
+          ${state.systemTheme ? `<span style="font-size:10.5px;color:var(--n-muted);margin-top:3px;">Detected NixOS desktop: ${esc(state.systemTheme.theme)} · accent: ${esc(state.systemTheme.raw_accent_color || 'default')} (${esc(state.systemTheme.raw_gtk_theme || 'GTK')})</span>` : ''}
+        </div>
+
+        <div class="policy-grid">
+          <div class="field-label">
+            <span>Interface Density</span>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:2px;">
+              ${optBtn('density', 'comfortable', 'Comfortable')}
+              ${optBtn('density', 'compact', 'Compact')}
+            </div>
+          </div>
+          <div class="field-label">
+            <span>Animations</span>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:2px;">
+              ${optBtn('motion', 'smooth', 'Smooth')}
+              ${optBtn('motion', 'reduced', 'Reduced / Instant')}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-card">
+        <div>
+          <strong style="font-size:14.5px;">Accessibility</strong>
+          <div style="font-size:11.5px;color:var(--n-muted);">Scale the entire interface (text + containers) from 100% to 500% with magnetic soft-lock stops, or adjust contrast and focus rings.</div>
+        </div>
+
+        <div class="scale-slider-wrap">
+          <div class="scale-head">
+            <span style="font-size:11.5px;color:var(--n-muted);">Interface &amp; Text Scale</span>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <strong id="a11y-scale-val" style="font-size:13px;font-variant-numeric:tabular-nums;">${s.scalePct}%${SCALE_STOPS.includes(s.scalePct) ? ' (Locked)' : ''}</strong>
+              <button class="btn btn-xs" onclick="setExactScale(100)" ${s.scalePct === 100 ? 'disabled' : ''}>Reset 100%</button>
+            </div>
+          </div>
+          <input type="range" id="a11y-scale-slider" class="scale-range" min="100" max="500" step="1" value="${s.scalePct}" oninput="onScaleSliderInput(this.value)" />
+          <div class="scale-stops">
+            ${SCALE_STOPS.map(st => `<button class="scale-stop-btn ${s.scalePct === st ? 'active' : ''}" data-stop="${st}" onclick="setExactScale(${st})">${st}%</button>`).join('')}
+          </div>
+        </div>
+
+        <div class="policy-grid">
+          <div class="field-label">
+            <span>Contrast</span>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:2px;">
+              ${optBtn('contrast', 'standard', 'Standard')}
+              ${optBtn('contrast', 'high', 'High Contrast')}
+            </div>
+          </div>
+          <div class="field-label">
+            <span>Keyboard Focus Rings</span>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:2px;">
+              ${optBtn('focus', 'standard', 'Standard')}
+              ${optBtn('focus', 'enhanced', 'Enhanced')}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-card">
+        <div>
+          <strong style="font-size:14.5px;">General &amp; Workspace Defaults</strong>
+          <div style="font-size:11.5px;color:var(--n-muted);">Choose your startup view, default profile filter, and pane layout.</div>
+        </div>
+
+        <div class="policy-grid">
+          <label class="field-label">
+            <span>Default Startup View</span>
+            <select class="field-input" onchange="updateSetting('defaultSection', this.value)">
+              <option value="vault" ${s.defaultSection==='vault'?'selected':''}>Time Vault</option>
+              <option value="grid" ${s.defaultSection==='grid'?'selected':''}>Grid View</option>
+              <option value="health" ${s.defaultSection==='health'?'selected':''}>Health</option>
+              <option value="disk" ${s.defaultSection==='disk'?'selected':''}>Disk &amp; Store</option>
+            </select>
+          </label>
+          <label class="field-label">
+            <span>Default Profile Tab</span>
+            <select class="field-input" onchange="updateSetting('defaultTab', this.value)">
+              <option value="system" ${s.defaultTab==='system'?'selected':''}>NixOS System</option>
+              <option value="user" ${s.defaultTab==='user'?'selected':''}>User Profile</option>
+              <option value="all" ${s.defaultTab==='all'?'selected':''}>All Profiles</option>
+            </select>
+          </label>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;padding-top:8px;flex-wrap:wrap;gap:8px;">
+          <span style="font-size:11.5px;color:var(--n-muted);">Reset dragged pane widths, compare dock height, and nav rail state.</span>
+          <button class="btn" onclick="resetPaneLayout()">Reset Pane Layout</button>
+        </div>
+      </div>
+
+      <div class="section-card">
+        <div style="display:flex;align-items:center;gap:12px;">
+          <div class="brand-mark" style="width:38px;height:38px;border-radius:10px;">
+            <svg viewBox="0 0 64 64" style="width:38px;height:38px;"><rect x="0" y="0" width="64" height="64" fill="#141517"/><g fill="none" stroke="#ffffff" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"><path d="M31 21 L22.5 26.5 L22.5 37.5 L31 43"/><line x1="25" y1="25" x2="17" y2="14"/><polyline points="12.5,19 19,17 22,11.5"/><line x1="22.5" y1="32" x2="11" y2="32"/><polyline points="15.5,26.5 12,32 15.5,37.5"/><line x1="25" y1="39" x2="17" y2="50"/><polyline points="12.5,45 19,47 22,52.5"/></g><path fill="#ffffff" fill-rule="evenodd" d="M33 11 L36.4 11 L37.6 16.2 A16.5 16.5 0 0 1 42.2 18.2 L46.6 15.2 L50.8 19.4 L47.8 23.8 A16.5 16.5 0 0 1 49.8 28.6 L55 29.8 L55 34.2 L49.8 35.4 A16.5 16.5 0 0 1 47.8 40.2 L50.8 44.6 L46.6 48.8 L42.2 45.8 A16.5 16.5 0 0 1 37.6 47.8 L36.4 53 L33 53 Z M33 23.5 A8.5 8.5 0 0 1 33 40.5 Z"/></svg>
+          </div>
+          <div>
+            <strong style="font-size:15px;">NixCtrl</strong> <span class="tag keep">v0.1.0</span>
+            <div style="font-size:11.5px;color:var(--n-muted);">NixOS Generation &amp; System Control Center</div>
+          </div>
+        </div>
+        <div class="kv-table">
+          <span class="kv-k">Developer</span><span class="kv-v">Roenel Teck</span>
+          <span class="kv-k">Company</span><span class="kv-v">Teck Media Group LLC</span>
+          <span class="kv-k">Website</span><span class="kv-v"><a href="https://centralctrl.com" target="_blank" rel="noopener" style="color:var(--tiffany-700);text-decoration:underline;">centralctrl.com</a></span>
+          <span class="kv-k">Architecture</span><span class="kv-v">Rust · Axum · tao / wry · Built-in MCP Server</span>
+          <span class="kv-k">Config Dir</span><span class="kv-v">~/.config/nixctrl/</span>
+        </div>
+      </div>
+    </div></div>
+  `;
+}
+
+/* ── SHARED ACTIONS ─────────────────────────────────────── */
+function toggleDelete(id) {
+  const g = state.generations.find(x => x.id === id);
+  if (!g || g.protected) return;
+  if (state.selectedDelete.has(id)) state.selectedDelete.delete(id);
+  else state.selectedDelete.add(id);
+  if (state.section === 'vault' && state.activeTab !== 'selected') {
+    syncVaultSelectionStates();
+    const cur = state.vaultMountedList[state.vaultIndex];
+    if (cur && cur.id === id) renderDetailPane(cur, state.detailCache[cur.id] || null);
+  } else {
+    state.vaultListKey = '';
+    renderCurrentSection();
+  }
+  updateReclaimEstimate();
+}
+
+function clearSelection() {
+  state.selectedDelete.clear();
+  document.getElementById('opt-human-confirmed').checked = false;
+  if (state.section === 'vault' && state.activeTab !== 'selected') {
+    syncVaultSelectionStates();
+    const cur = state.vaultMountedList[state.vaultIndex];
+    if (cur) renderDetailPane(cur, state.detailCache[cur.id] || null);
+  } else {
+    state.vaultListKey = '';
+    renderCurrentSection();
+  }
+  updateReclaimEstimate();
+}
+
+function targetProfileScope() {
+  if (state.activeTab === 'system') return 'system';
+  if (state.activeTab === 'user') return 'user';
+  return 'all';
+}
+
+function selectKeepLast(n) {
+  const scope = targetProfileScope();
+  for (const kind of ['system', 'user', 'home-manager']) {
+    if (scope !== 'all' && scope !== kind) continue;
+    state.generations.filter(g => g.profile === kind).sort((a, b) => b.number - a.number).slice(n)
+      .forEach(g => { if (!g.protected) state.selectedDelete.add(g.id); });
+  }
+  if (state.section === 'vault') syncVaultSelectionStates();
+  else renderCurrentSection();
+  updateReclaimEstimate();
+}
+
+function selectOlderThan(days) {
+  const scope = targetProfileScope();
+  state.generations.forEach(g => {
+    if (scope !== 'all' && g.profile !== scope) return;
+    if (!g.protected && g.age_days >= days) state.selectedDelete.add(g.id);
+  });
+  if (state.section === 'vault') syncVaultSelectionStates();
+  else renderCurrentSection();
+  updateReclaimEstimate();
+}
+
+function selectAllRemovable() {
+  const scope = targetProfileScope();
+  state.generations.forEach(g => {
+    if (scope !== 'all' && g.profile !== scope) return;
+    if (!g.protected) state.selectedDelete.add(g.id);
+  });
+  if (state.section === 'vault') syncVaultSelectionStates();
+  else renderCurrentSection();
+  updateReclaimEstimate();
+}
+
+function updateVerifyBar() {
+  const bar = document.getElementById('verify-bar');
+  const count = state.selectedDelete.size;
+  bar.classList.toggle('open', count > 0);
+  const unselBtn = document.getElementById('btn-unselect-all');
+  if (unselBtn) unselBtn.disabled = count === 0;
+  document.getElementById('verify-summary').textContent =
+    `${count} generation${count === 1 ? '' : 's'} marked · Frees ${fmtBytes(state.reclaim_estimate.reclaimable_bytes || 0)} after GC`;
+  document.getElementById('btn-delete-exec').disabled = !(count > 0 && document.getElementById('opt-human-confirmed').checked);
+}
+
+async function togglePin(id, pinned) {
+  try {
+    const res = await fetch('/api/generations/meta', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, pinned }) });
+    const data = await res.json();
+    if (!res.ok) { showToast(data.error || 'Pin failed'); return; }
+    state.generations = data.generations || state.generations;
+    state.storage_summary = data.storage_summary || state.storage_summary;
+    if (pinned) state.selectedDelete.delete(id);
+    state.vaultListKey = '';
+    await updateReclaimEstimate();
+    renderAll();
+    loadPolicySummary();
+    showToast(pinned ? 'Pinned (protected)' : 'Unpinned');
+  } catch (e) { showToast('Pin failed: ' + e.message); }
+}
+
+async function saveGenNote(id) {
+  const input = document.getElementById('detail-note-input');
+  if (!input) return;
+  try {
+    const res = await fetch('/api/generations/meta', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, note: input.value }) });
+    const data = await res.json();
+    if (!res.ok) { showToast(data.error || 'Note failed'); return; }
+    state.generations = data.generations || state.generations;
+    state.vaultListKey = '';
+    renderAll();
+    showToast(input.value.trim() ? 'Note saved' : 'Note cleared');
+  } catch (e) { showToast('Save note failed: ' + e.message); }
+}
+
+async function openInspector(profile, number) {
+  try {
+    const id = `${profile}:${number}`;
+    let detail = state.detailCache[id];
+    if (!detail) {
+      const res = await fetch(`/api/generations/${encodeURIComponent(profile)}/${number}`);
+      detail = await res.json();
+      if (!res.ok) { showToast(detail.error || 'Load failed'); return; }
+      state.detailCache[id] = detail;
+    }
+    state.currentDetail = detail;
+    state.detailTab = detail.unique_paths?.length ? 'unique' : 'packages';
+    const g = detail.generation;
+    document.getElementById('insp-title').textContent = `${g.profile === 'system' ? 'System' : 'User'} Generation #${g.number}`;
+    document.getElementById('insp-subtitle').textContent = `${g.created_at} · Unique ${fmtBytes(g.unique_bytes)} / Closure ${fmtBytes(g.closure_bytes)}`;
+    renderInspectorBody();
+    document.getElementById('insp-foot').innerHTML = `
+      <div style="display:flex;gap:8px;">
+        ${g.profile === 'system' && !g.is_current ? `<button class="btn btn-xs" onclick="switchGen(${g.number}, 'boot')">Set Boot Default</button>` : ''}
+        ${g.profile === 'system' && !g.is_current ? `<button class="btn btn-xs btn-primary" onclick="switchGen(${g.number}, 'switch')">Switch Now</button>` : ''}
+      </div>
+      <div>${g.protected ? '<span class="protected-note">Protected</span>' : `<button class="btn btn-xs btn-danger-soft" onclick="toggleDelete('${esc(g.id)}');closeModal('inspector-modal')">${state.selectedDelete.has(g.id) ? 'Unmark' : 'Mark Delete'}</button>`}</div>
+    `;
+    openModal('inspector-modal');
+  } catch (e) { showToast('Inspector failed: ' + e.message); }
+}
+
+function renderInspectorBody() {
+  const d = state.currentDetail;
+  if (!d) return;
+  const g = d.generation;
+  const q = (document.getElementById('insp-filter')?.value || '').trim().toLowerCase();
+  const pkgs = d.store_packages.filter(p => !q || p.name.toLowerCase().includes(q));
+  const bins = d.binaries.filter(b => !q || b.toLowerCase().includes(q));
+  const uniqs = (d.unique_paths || []).filter(p => !q || p.name.toLowerCase().includes(q));
+
+  document.getElementById('insp-body').innerHTML = `
+    <div class="kv-table">
+      <span class="kv-k">Unique Space</span><span class="kv-v">${fmtBytes(g.unique_bytes)} (shared: ${fmtBytes(g.shared_bytes)} · total: ${fmtBytes(g.closure_bytes)})</span>
+      <span class="kv-k">Store Path</span><span class="kv-v">${esc(g.store_path)}</span>
+      <span class="kv-k">Profile Link</span><span class="kv-v">${esc(g.link_path)}</span>
+      ${d.kernel_path ? `<span class="kv-k">Kernel</span><span class="kv-v">${esc(d.kernel_path)}</span>` : ''}
+    </div>
+    <div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px;flex-wrap:wrap;">
+        <div style="display:flex;gap:5px;">
+          <button class="btn btn-xs ${state.detailTab==='unique'?'btn-primary':''}" onclick="state.detailTab='unique';renderInspectorBody()">Unique (${(d.unique_paths||[]).length})</button>
+          <button class="btn btn-xs ${state.detailTab==='packages'?'btn-primary':''}" onclick="state.detailTab='packages';renderInspectorBody()">Packages (${d.store_packages.length})</button>
+          <button class="btn btn-xs ${state.detailTab==='binaries'?'btn-primary':''}" onclick="state.detailTab='binaries';renderInspectorBody()">Binaries (${d.binaries.length})</button>
+          ${d.boot_json_raw ? `<button class="btn btn-xs ${state.detailTab==='boot'?'btn-primary':''}" onclick="state.detailTab='boot';renderInspectorBody()">boot.json</button>` : ''}
+        </div>
+        ${state.detailTab !== 'boot' ? `<input id="insp-filter" class="search-input" placeholder="Filter..." value="${esc(q)}" oninput="renderInspectorBody()" />` : ''}
+      </div>
+      ${state.detailTab === 'unique'
+        ? `<div class="pkg-list">${uniqs.map(p => `<div class="pkg-row"><span>${esc(p.name)}</span><strong>${fmtBytes(p.size_bytes)}</strong></div>`).join('') || '<div style="font-size:11.5px;color:var(--n-muted);">None</div>'}</div>`
+        : state.detailTab === 'packages'
+        ? `<div class="pkg-list">${pkgs.map(p => `<div class="pkg-row"><span>${esc(p.name)}</span><span style="color:var(--n-muted);font-family:monospace;font-size:10.5px;">${esc(p.store_path.slice(11, 23))}...</span></div>`).join('')}</div>`
+        : state.detailTab === 'binaries'
+        ? `<div class="pkg-list"><div class="pill-wrap">${bins.map(b => `<span class="mono-pill">${esc(b)}</span>`).join('')}</div></div>`
+        : `<pre class="pkg-list" style="font-size:11px;font-family:monospace;white-space:pre-wrap;">${esc(d.boot_json_raw || '')}</pre>`}
+    </div>
+  `;
+}
+
+function openDeleteModal() {
+  const items = Array.from(state.selectedDelete).map(id => state.generations.find(g => g.id === id)).filter(Boolean);
+  if (!items.length) return;
+  const est = state.reclaim_estimate;
+  document.getElementById('del-modal-desc').textContent = `Delete ${items.length} generation(s), reclaiming ~${fmtBytes(est.reclaimable_bytes)} (${est.reclaimable_paths} store paths) once GC runs.`;
+  document.getElementById('del-modal-list').innerHTML = items.map(g => `<div class="pkg-row"><strong>${esc(g.profile)} #${g.number}</strong><span>${esc(g.created_at)} · uniq ${fmtBytes(g.unique_bytes)}</span></div>`).join('');
+  openModal('delete-modal');
+}
+
+async function executeDelete() {
+  const btn = document.getElementById('btn-confirm-del');
+  btn.disabled = true;
+  const items = Array.from(state.selectedDelete).map(id => { const [profile, num] = id.split(':'); return { profile, number: parseInt(num, 10) }; });
+  try {
+    const res = await fetch('/api/delete', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ items, run_gc: document.getElementById('opt-run-gc').checked, update_boot: document.getElementById('opt-update-boot').checked, human_confirmed: true })
+    });
+    const data = await res.json();
+    closeModal('delete-modal');
+    if (data.errors?.length) showOutput('Delete Errors', data.errors.join('\n'));
+    else { showToast(`Deleted ${data.deleted.length} generation(s)`); if (data.gc_output) showOutput('GC Output', data.gc_output); }
+    clearSelection();
+    await refreshAll();
+  } catch (e) { showToast('Delete failed: ' + e.message); }
+  finally { btn.disabled = false; }
+}
+
+async function executeGc() {
+  if (!document.getElementById('gc-confirm-check')?.checked) { showToast('Check confirmation first.'); return; }
+  const btn = document.getElementById('btn-run-gc');
+  btn.disabled = true;
+  const daysRaw = document.getElementById('gc-days')?.value.trim();
+  const days = daysRaw ? parseInt(daysRaw, 10) : null;
+  try {
+    const res = await fetch('/api/gc', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ delete_older_than_days: days, human_confirmed: true }) });
+    const data = await res.json();
+    showToast(data.ok ? 'GC completed' : 'GC failed');
+    if (data.output) showOutput('Garbage Collector Output', data.output);
+    await refreshAll();
+  } catch (e) { showToast('GC failed: ' + e.message); }
+  finally { btn.disabled = false; }
+}
+
+async function executeOptimise() {
+  if (!document.getElementById('gc-confirm-check')?.checked) { showToast('Check confirmation first.'); return; }
+  const btn = document.getElementById('btn-run-opt');
+  btn.disabled = true;
+  try {
+    const res = await fetch('/api/optimise', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ human_confirmed: true }) });
+    const data = await res.json();
+    showToast(data.ok ? 'Store optimised' : 'Optimise failed');
+    if (data.output) showOutput('Store Optimisation Output', data.output);
+    await refreshAll();
+  } catch (e) { showToast('Optimise failed: ' + e.message); }
+  finally { btn.disabled = false; }
+}
+
+function setSwitchMode(mode) {
+  if (!state.pendingSwitch) return;
+  state.pendingSwitch.mode = mode;
+  const num = state.pendingSwitch.number;
+  document.getElementById('btn-mode-boot').className = 'btn btn-xs ' + (mode === 'boot' ? 'btn-primary' : '');
+  document.getElementById('btn-mode-switch').className = 'btn btn-xs ' + (mode === 'switch' ? 'btn-primary' : '');
+  document.getElementById('switch-modal-title').textContent =
+    mode === 'switch' ? `Switch Immediately to Generation #${num}` : `Set Boot Default to Generation #${num}`;
+  document.getElementById('switch-modal-desc').textContent =
+    mode === 'switch'
+      ? `Immediately activates NixOS generation #${num} and restarts changed services.`
+      : `Safest option: sets NixOS generation #${num} as default for your next reboot without disturbing running services.`;
+}
+
+async function switchGen(number, mode) {
+  state.pendingSwitch = { number, mode };
+  document.getElementById('switch-confirm-check').checked = false;
+  setSwitchMode(mode);
+  const diffBox = document.getElementById('switch-diff-preview');
+  diffBox.innerHTML = '<div style="font-size:11px;color:var(--n-muted);">Computing pre-flight diff against current generation...</div>';
+  openModal('switch-modal');
+
+  const curSys = state.generations.find(g => g.profile === 'system' && g.is_current);
+  if (curSys && curSys.number !== number) {
+    const d = await fetchDiffCached('system', curSys.number, number);
+    if (d) {
+      const subs = (d.subsystem_changes || []).map(sc => `<span class="tag info">${esc(sc.name)}: ${esc(sc.from_version || 'none')} → ${esc(sc.to_version || 'none')}</span>`).join('');
+      diffBox.innerHTML = `
+        <div class="kv-table" style="grid-template-columns:120px 1fr;">
+          <span class="kv-k">Comparing</span><span class="kv-v">Current #${curSys.number} → Target #${number}</span>
+          <span class="kv-k">Packages</span><span class="kv-v">+${d.added_packages.length} / -${d.removed_packages.length} direct packages</span>
+          <span class="kv-k">Binaries</span><span class="kv-v">+${d.added_binaries.length} / -${d.removed_binaries.length} binaries</span>
+        </div>
+        ${subs ? `<div class="pill-wrap">${subs}</div>` : ''}
+      `;
+    } else {
+      diffBox.innerHTML = '';
+    }
+  } else {
+    diffBox.innerHTML = '';
+  }
+}
+
+async function executeSwitch() {
+  if (!state.pendingSwitch || !document.getElementById('switch-confirm-check').checked) { showToast('Check confirmation first.'); return; }
+  const { number, mode } = state.pendingSwitch;
+  const btn = document.getElementById('btn-confirm-switch');
+  btn.disabled = true;
+  try {
+    const res = await fetch('/api/switch', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ number, mode, human_confirmed: true }) });
+    const data = await res.json();
+    closeModal('switch-modal');
+    closeModal('inspector-modal');
+    showToast(data.ok ? `Switched to #${number}` : 'Switch failed');
+    if (data.output) showOutput(`Switch #${number}`, data.output);
+    await refreshAll();
+  } catch (e) { showToast('Switch failed: ' + e.message); }
+  finally { btn.disabled = false; }
+}
+
+/* ── SECTION 10: HELP & DOCUMENTATION ───────────────────── */
+function renderHelpSection(vc) {
+  vc.innerHTML = `
+    <div class="page-scroll"><div class="page-center" style="max-width:820px;">
+      <div class="section-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+          <div>
+            <strong style="font-size:15px;">NixCtrl Help &amp; Documentation</strong>
+            <div style="font-size:11.5px;color:var(--n-muted);">Quick guide to NixOS generations, deduplicated storage, automation, and shortcuts.</div>
+          </div>
+          <button class="btn btn-soft" onclick="openWelcome()">Show Welcome Screen</button>
+        </div>
+      </div>
+
+      <div class="section-card">
+        <strong style="font-size:13.5px;">Understanding NixOS Storage (Closure vs. Unique vs. Reclaimable)</strong>
+        <p style="font-size:12px;color:var(--n-body);">
+          Every NixOS generation references a full closure (often 15–20 GiB), but generations share almost all files inside <code>/nix/store</code>.
+          <strong>Generations Space</strong> shows the true deduplicated total on disk. <strong>Unique</strong> shows paths referenced only by that single generation.
+          When you mark multiple generations, <strong>Selected to Free</strong> computes the exact combined space that becomes unreferenced (including paths shared only among the marked generations) once you run Garbage Collection (GC).
+        </p>
+      </div>
+
+      <div class="section-card">
+        <strong style="font-size:13.5px;">Safety, Pinning &amp; Conflict Prevention</strong>
+        <p style="font-size:12px;color:var(--n-body);">
+          Your <strong>Current</strong>, <strong>Booted</strong>, and any <strong>Pinned</strong> generations are always protected from manual deletion, bulk selection (<em>Select All Except Current</em>), and automated retention policies.
+          In <strong>Automation</strong>, NixCtrl detects existing NixOS timers like <code>nix-gc.timer</code> so you can import their schedule and disable them cleanly without duplicate runs.
+        </p>
+      </div>
+
+      <div class="section-card">
+        <strong style="font-size:13.5px;">Shortcuts &amp; Context Menus</strong>
+        <div class="kv-table">
+          <span class="kv-k">Scroll / ↑ ↓ / ← →</span><span class="kv-v">Glide smoothly forward &amp; backward through the Time Vault</span>
+          <span class="kv-k">Right-Click</span><span class="kv-v">Context-aware menu on any generation, GC root, package, or treemap tile</span>
+          <span class="kv-k">Drag Splitters</span><span class="kv-v">Resize Timeline, Time Vault, Compare Dock, and Details panes (auto-saved)</span>
+          <span class="kv-k">Escape</span><span class="kv-v">Close any open modal or context menu</span>
+        </div>
+      </div>
+
+      <div class="section-card">
+        <strong style="font-size:13.5px;">CLI &amp; MCP Reference</strong>
+        <div class="kv-table">
+          <span class="kv-k">nixctrl</span><span class="kv-v">Launch native desktop window</span>
+          <span class="kv-k">nixctrl list</span><span class="kv-v">Show /nix/store, /boot, deduplicated totals, and all generations</span>
+          <span class="kv-k">nixctrl info &lt;N&gt;</span><span class="kv-v">Inspect kernel, packages, and binaries for generation #N</span>
+          <span class="kv-k">nixctrl diff &lt;A&gt; &lt;B&gt;</span><span class="kv-v">Compare two generations from the terminal</span>
+          <span class="kv-k">nixctrl cleanup</span><span class="kv-v">Dry-run your retention policy (add --apply to execute)</span>
+          <span class="kv-k">nixctrl mcp</span><span class="kv-v">Start stdio MCP server (or HTTP POST http://127.0.0.1:7879/mcp)</span>
+        </div>
+      </div>
+    </div></div>
+  `;
+}
+
+loadInitial();
+if (!localStorage.getItem('nixctrl.welcomed')) {
+  openWelcome();
+}
+</script>
+</body>
+</html>
