@@ -69,6 +69,7 @@
 
     /* Resizable pane defaults */
     --rail-w: 200px;
+    --help-rail-w: 44px;
     --left-pane-w: 216px;
     --right-pane-w: 316px;
     --compare-h: 224px;
@@ -295,15 +296,92 @@
   ::-webkit-scrollbar-thumb { background: var(--n-scrollbar); border-radius: 99px; }
   ::-webkit-scrollbar-thumb:hover { background: var(--n-hover-border); }
 
-  /* ── APP SHELL WITH COLLAPSIBLE MAIN NAV RAIL ───────────── */
+  /* ── APP SHELL WITH COLLAPSIBLE LEFT NAV RAIL + RIGHT HELP RAIL ── */
   .app {
     display: grid;
-    grid-template-columns: var(--rail-w) 1fr;
+    grid-template-columns: var(--rail-w) 1fr var(--help-rail-w);
     height: calc(100vh / var(--ui-scale));
     width: calc(100vw / var(--ui-scale));
     transition: grid-template-columns 0.2s cubic-bezier(0.2, 0.9, 0.3, 1);
   }
   .app.rail-collapsed { --rail-w: 58px; }
+  .app.help-open { --help-rail-w: 292px; }
+
+  /* Right Collapsible Context Help Rail */
+  .help-rail {
+    background: var(--n-surface);
+    box-shadow: -1px 0 0 var(--n-rule);
+    display: flex;
+    flex-direction: column;
+    height: calc(100vh / var(--ui-scale));
+    overflow: hidden;
+    z-index: 5;
+    contain: layout style paint;
+  }
+  .help-rail-head {
+    height: 50px;
+    padding: 0 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .app.help-open .help-rail-head {
+    justify-content: space-between;
+    padding: 0 14px;
+  }
+  .help-toggle-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 999px;
+    border: none;
+    background: var(--tiffany-100);
+    color: var(--tiffany-700);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: background 0.14s, color 0.14s;
+  }
+  .help-toggle-btn:hover { background: var(--tiffany-200); }
+  .help-rail-title {
+    font-size: 12.5px;
+    font-weight: 650;
+    color: var(--n-ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .help-rail-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 6px 14px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .app:not(.help-open) .help-rail-title,
+  .app:not(.help-open) .help-rail-body,
+  .app:not(.help-open) .help-close-btn { display: none; }
+
+  .help-card {
+    background: var(--n-raised);
+    border-radius: 9px;
+    padding: 10px 12px;
+    box-shadow: var(--elev-1);
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .help-card.safe { background: var(--tiffany-50); box-shadow: none; }
+  .help-card.caution { background: var(--warning-bg); box-shadow: none; }
+  .help-card-title { font-size: 11.5px; font-weight: 650; color: var(--n-ink); }
+  .help-card p, .help-card li { font-size: 11.5px; color: var(--n-body); line-height: 1.5; }
+  .help-card ul { padding-left: 16px; display: flex; flex-direction: column; gap: 4px; }
 
   .nav-rail {
     background: var(--n-surface);
@@ -1201,7 +1279,7 @@
     position: fixed;
     bottom: 14px;
     left: calc(var(--rail-w) + 16px);
-    right: 16px;
+    right: calc(var(--help-rail-w) + 16px);
     z-index: 45;
     background: var(--inv-bg);
     color: var(--inv-fg);
@@ -1475,6 +1553,18 @@
 
     <div class="view-container" id="view-container"></div>
   </div>
+
+  <!-- Collapsible Right Context Help Rail -->
+  <aside class="help-rail" id="help-rail" aria-label="Contextual Help">
+    <div class="help-rail-head">
+      <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+        <button class="help-toggle-btn" onclick="toggleHelpRail()" title="Toggle Contextual Help Guide (F1)">?</button>
+        <span class="help-rail-title" id="help-rail-title">Guide</span>
+      </div>
+      <button class="btn btn-xs help-close-btn" onclick="toggleHelpRail()" title="Collapse Help Rail">×</button>
+    </div>
+    <div class="help-rail-body" id="help-rail-body"></div>
+  </aside>
 </div>
 
 <!-- Floating Verification Bar -->
@@ -1598,6 +1688,7 @@
 let state = {
   section: localStorage.getItem('nixctrl.defaultSection') || 'vault',
   railCollapsed: localStorage.getItem('nixctrl.rail') === '1',
+  helpOpen: localStorage.getItem('nixctrl.helpOpen') === '1',
   systemTheme: null,
   settings: {
     theme: localStorage.getItem('nixctrl.theme') || 'system',
@@ -1714,6 +1805,7 @@ async function syncSystemTheme() {
   if (rw) root.style.setProperty('--right-pane-w', rw + 'px');
   if (ch) root.style.setProperty('--compare-h', ch + 'px');
   if (state.railCollapsed) document.getElementById('app-shell').classList.add('rail-collapsed');
+  if (state.helpOpen) document.getElementById('app-shell').classList.add('help-open');
   applySettings();
   document.querySelectorAll('.nav-item').forEach(el => el.classList.toggle('active', el.dataset.section === state.section));
   document.querySelectorAll('.tab').forEach(el => el.classList.toggle('active', el.dataset.tab === state.activeTab));
@@ -1726,6 +1818,13 @@ function toggleRail() {
   state.railCollapsed = !state.railCollapsed;
   localStorage.setItem('nixctrl.rail', state.railCollapsed ? '1' : '0');
   document.getElementById('app-shell').classList.toggle('rail-collapsed', state.railCollapsed);
+}
+
+function toggleHelpRail() {
+  state.helpOpen = !state.helpOpen;
+  localStorage.setItem('nixctrl.helpOpen', state.helpOpen ? '1' : '0');
+  document.getElementById('app-shell').classList.toggle('help-open', state.helpOpen);
+  if (state.helpOpen) renderContextHelp();
 }
 
 function startResize(axis, which, e) {
@@ -1829,6 +1928,11 @@ function closeModal(id) { document.getElementById(id).classList.remove('open'); 
 function hasOpenModal() { return document.querySelector('.modal-bg.open') !== null; }
 
 document.addEventListener('keydown', (e) => {
+  if (e.key === 'F1') {
+    e.preventDefault();
+    toggleHelpRail();
+    return;
+  }
   if (e.key === 'Escape') {
     closeContextMenu();
     document.querySelectorAll('.modal-bg.open').forEach(m => m.classList.remove('open'));
@@ -1886,7 +1990,7 @@ document.addEventListener('contextmenu', (e) => {
     items.push({ label: 'Copy Symlink Path', action: () => copyText(lp, 'symlink path') });
     if (rem) {
       items.push({ sep: true });
-      items.push({ label: 'Unlink Symlink', danger: true, action: () => unlinkGcRoot(lp) });
+      items.push({ label: 'Unlink Symlink', danger: true, action: () => unlinkGcRoot(lp, 'gcroot') });
     }
   } else if (pkgEl) {
     const genStore = pkgEl.dataset.genStore;
@@ -1914,6 +2018,7 @@ document.addEventListener('contextmenu', (e) => {
       action: () => updateSetting('theme', state.settings.theme === 'dark' ? 'light' : 'dark')
     });
     items.push({ label: state.railCollapsed ? 'Expand Navigation Rail' : 'Collapse Navigation Rail', action: () => toggleRail() });
+    items.push({ label: state.helpOpen ? 'Hide Context Help Rail' : 'Show Context Help Rail (?)', action: () => toggleHelpRail() });
   }
 
   openContextMenu(e.clientX, e.clientY, header, items);
@@ -2133,6 +2238,137 @@ function renderCurrentSection() {
   else if (state.section === 'mcp') renderMcpSection(vc);
   else if (state.section === 'settings') renderSettingsSection(vc);
   else if (state.section === 'help') renderHelpSection(vc);
+  renderContextHelp();
+}
+
+const CONTEXT_HELP = {
+  vault: {
+    title: 'Time Vault Guide',
+    summary: 'Browse your NixOS system, user profile, and Home Manager snapshots in chronological order.',
+    safe: 'Viewing, comparing, pinning, and adding notes are 100% read-only and safe. Current, Booted, and Pinned generations can never be deleted.',
+    items: [
+      '<strong>Closure vs. Unique:</strong> Every generation lists a full closure (e.g. 17 GiB), but most files are shared. Only <em>Unique</em> paths (or paths shared only among deleted generations) free space after GC.',
+      '<strong>3-Card Compare Dock:</strong> Click <em>+ Compare</em> on up to 3 generations to see kernel, systemd, Mesa, PipeWire, and package changes side-by-side.',
+      '<strong>Pinning:</strong> Click <em>Pin</em> in the right pane to lock a known-good snapshot so bulk presets and automation never delete it.'
+    ],
+    limits: 'Deleting generations only removes profile symlinks. Make sure "Run GC after delete" is checked (or run GC later) to actually reclaim space in /nix/store.'
+  },
+  grid: {
+    title: 'Grid View Guide',
+    summary: 'Flat multi-column overview of all generations for quick scanning and bulk marking.',
+    safe: 'Protected generations (Current, Booted, Pinned) never show a Delete checkbox and are skipped by "Select All Except Current".',
+    items: [
+      '<strong>Quick Presets:</strong> Use <em>Keep 3</em>, <em>Keep 5</em>, <em>&gt;7d</em>, or <em>Select All Except Current</em> in the top bar to mark old snapshots cleanly.',
+      '<strong>Right-Click Menu:</strong> Right-click any card to inspect, pin, compare, copy store path, or export a Markdown report.'
+    ],
+    limits: 'Deleting System generations requires administrator authentication via pkexec; User Profile and Home Manager deletions run without root.'
+  },
+  gcroots: {
+    title: 'GC Roots — Is It Safe?',
+    summary: 'GC Roots are symlinks telling Nix "do not delete this store path during garbage collection." When GC barely frees space, stale GC roots are usually why.',
+    safe: '<strong>Stale <code>result</code> symlinks: YES, safe to unlink.</strong> Unlinking only deletes the symlink (never your source code, apps, or NixOS system). Running <code>nix build</code> later simply recreates it.<br/><br/><strong>Custom <code>gcroot</code> / <code>direnv</code> pins:</strong> Often created on purpose to keep dev toolchains cached so you do not have to recompile them. Only unlink if you no longer use that project.',
+    items: [
+      '<strong>Hard Guardrails:</strong> NixCtrl blocks unlinking anything outside your home folder, blocks all NixOS/user profile links, and refuses non-symlinks.',
+      '<strong>Reclaiming Space:</strong> After unlinking stale symlinks, run <em>Garbage Collector</em> in Disk &amp; Store to free the disk space.'
+    ],
+    limits: 'Running processes also temporarily pin store paths (hidden by Nix as "{censored}") until those apps/services restart or you reboot.'
+  },
+  automation: {
+    title: 'Automation & Timers',
+    summary: 'Configure retention policies ("keep last N", "delete older than X days") and prevent conflicts with NixOS built-in timers.',
+    safe: 'Policies always skip Current, Booted, and Pinned generations. Use the live Impact Preview to verify exact matches before running.',
+    items: [
+      '<strong>Detected System Timers:</strong> If <code>nix-gc.timer</code> or <code>nh-clean.timer</code> is active, import its schedule here or click <em>Stop Now</em> to pause it for this boot.',
+      '<strong>User Profile Timer:</strong> Enables a rootless <code>systemd --user</code> timer (<code>nixctrl-cleanup.timer</code>) to prune <code>~/.local/state/nix/profiles/*</code> — which root <code>nix-gc.timer</code> skips. It automatically skips GC if a system GC timer is active.'
+    ],
+    limits: 'On NixOS, <code>/etc/systemd/system</code> is read-only. "Stop Now" uses a runtime mask until next reboot; to permanently disable <code>nix-gc.timer</code>, add <code>nix.gc.automatic = false;</code> to <code>/etc/nixos/configuration.nix</code>.'
+  },
+  disk: {
+    title: 'Disk, Bloat & Maintenance',
+    summary: 'Monitor /nix/store and /boot health, find your heaviest packages, inspect systemd-boot, verify store integrity, and clean caches.',
+    safe: '<strong>Bloat Treemap, Binary Caches, Quick Verify, and Dry-Run Rebuild</strong> are 100% read-only. <strong>Optimise Store</strong> only hardlinks identical files and deletes nothing. <strong>Clear ~/.cache/nix</strong> only clears download/eval caches (rebuilt automatically when needed).',
+    items: [
+      '<strong>/boot Warning:</strong> If /boot reaches 100%, <code>nixos-rebuild switch</code> will fail. Delete old system generations + update boot menu to free /boot.',
+      '<strong>Boot Once:</strong> Uses <code>bootctl set-oneshot</code> to test a generation one time; if it fails, rebooting returns to your default automatically.',
+      '<strong>Deep Verify &amp; Repair:</strong> Re-hashes every file in /nix/store to fix corruption after a crash or full disk.'
+    ],
+    limits: 'Boot Menu Manager and Boot-Once only apply to UEFI systems using <code>systemd-boot</code> (not GRUB). Deep Verify &amp; Repair can take several minutes on large stores.'
+  },
+  health: {
+    title: 'Boot & Service Health',
+    summary: 'Shows failed systemd units (system &amp; user), boot timing, and priority-error log lines from your current boot.',
+    safe: 'Viewing failed units and boot logs is read-only. Restarting a failed unit runs <code>systemctl restart</code> (user scope without root; system scope via pkexec).',
+    items: [
+      '<strong>After a Switch or Rollback:</strong> Check here right away to confirm 0 failed units.',
+      '<strong>Boot Errors:</strong> Displays the most recent 35 <code>journalctl -b -p err</code> entries.'
+    ],
+    limits: 'Some hardware/firmware ACPI or kernel messages appear in <code>journalctl -p err</code> on every boot and are harmless if all services are healthy.'
+  },
+  flakes: {
+    title: 'Flakes, Modules & Channels',
+    summary: 'Inspects flake.lock input commit ages, lists /etc/nixos/*.nix modules, and shows active Nix channels.',
+    safe: '100% read-only inspection — never modifies your flake.lock or configuration files.',
+    items: [
+      '<strong>Input Age:</strong> Highlights inputs locked more than 30 days ago in honey so you know when <code>nixpkgs</code> is getting stale.',
+      '<strong>Channels:</strong> Surfaces leftover user/system channels that can cause confusion alongside flakes.'
+    ],
+    limits: 'Root-only channel files under <code>/root/.nix-channels</code> may not be readable without root; NixCtrl reads the public channel directory instead.'
+  },
+  mcp: {
+    title: 'MCP Server Guide',
+    summary: 'Lets AI coding assistants (pi, Claude Code, Cursor) inspect your NixOS profiles, storage stats, generation details, and diffs.',
+    safe: 'Strictly read-only by design: the MCP server intentionally exposes zero delete, switch, or GC tools. All destructive actions require human confirmation in the UI.',
+    items: [
+      '<strong>Stdio:</strong> Run <code>nixctrl mcp</code> in your MCP client config.',
+      '<strong>HTTP:</strong> Send JSON-RPC 2.0 POST requests to <code>http://127.0.0.1:7879/mcp</code> while NixCtrl is open.'
+    ],
+    limits: 'HTTP MCP binds only to <code>127.0.0.1</code> (localhost) for security.'
+  },
+  settings: {
+    title: 'Settings & Accessibility',
+    summary: 'Customize theme, accent palette, full-surface UI scaling (100%–500%), contrast, focus rings, and defaults.',
+    safe: 'All preferences are stored locally in your WebView storage and never modify system files.',
+    items: [
+      '<strong>Auto (Follow NixOS):</strong> Reads GNOME <code>gsettings</code> color-scheme and accent color.',
+      '<strong>Magnetic Scale Slider:</strong> Scales text and containers uniformly from 100% to 500% with ±5% soft-lock on 10 main stops.'
+    ],
+    limits: 'Auto desktop theme detection currently queries GNOME <code>gsettings</code> (fallback uses browser <code>prefers-color-scheme</code> on KDE/Hyprland/Sway).'
+  },
+  help: {
+    title: 'Help & Shortcuts',
+    summary: 'Full reference for NixOS storage concepts, keyboard shortcuts, and CLI commands.',
+    safe: 'Press F1 or click the ? icon on the right edge anytime from any view to toggle this contextual guide.',
+    items: [
+      '<strong>Right-Click Anywhere:</strong> Opens a context-aware menu tailored to the generation, GC root, or package under your cursor.'
+    ],
+    limits: 'CLI subcommands like <code>nixctrl cleanup</code> default to dry-run; pass <code>--apply</code> to execute.'
+  }
+};
+
+function renderContextHelp() {
+  const titleEl = document.getElementById('help-rail-title');
+  const bodyEl = document.getElementById('help-rail-body');
+  if (!bodyEl) return;
+  const info = CONTEXT_HELP[state.section] || CONTEXT_HELP.vault;
+  if (titleEl) titleEl.textContent = info.title;
+  bodyEl.innerHTML = `
+    <div class="help-card">
+      <div class="help-card-title">What this does</div>
+      <p>${info.summary}</p>
+    </div>
+    <div class="help-card safe">
+      <div class="help-card-title">Is it safe?</div>
+      <p>${info.safe}</p>
+    </div>
+    <div class="help-card">
+      <div class="help-card-title">Key concepts</div>
+      <ul>${info.items.map(x => `<li>${x}</li>`).join('')}</ul>
+    </div>
+    <div class="help-card caution">
+      <div class="help-card-title">Known limitations</div>
+      <p>${info.limits}</p>
+    </div>
+  `;
 }
 
 /* ── SECTION 1: TIME VAULT (3 RESIZABLE COLUMNS + 3-CARD COMPARE DOCK) ── */
@@ -2780,18 +3016,24 @@ async function renderGcRootsSection(vc) {
         <div class="pane-list">
           ${list.map(r => {
             const catTag = r.category === 'result' ? 'warn' : (r.category === 'direnv' ? 'info' : (r.category === 'profile' ? 'keep' : ''));
+            const safetyHint = r.category === 'result'
+              ? '<span class="tag keep" title="Stale build output link — safe to unlink; nix build recreates it if needed">Safe to unlink</span>'
+              : (r.category === 'gcroot' || r.category === 'direnv'
+                ? '<span class="tag info" title="Pinned dev toolchain/shell cache — unlink only if you no longer use this project">Dev cache pin</span>'
+                : '');
             return `
               <div class="pane-item" style="padding:8px 10px;" data-gcroot-path="${esc(r.link_path)}" data-gcroot-removable="${r.removable ? '1' : '0'}" title="Right-click for quick actions">
                 <div style="min-width:0;flex:1;display:flex;flex-direction:column;gap:2px;">
                   <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
                     <span class="tag ${catTag}">${esc(r.category)}</span>
+                    ${safetyHint}
                     <strong style="font-size:12px;">${esc(r.store_name)}</strong>
                     ${r.closure_bytes != null ? `<span class="tag">${fmtBytes(r.closure_bytes)} closure</span>` : ''}
                   </div>
                   <span class="pane-item-name" title="${esc(r.link_path)}">${esc(r.link_path)}</span>
                 </div>
                 ${r.removable
-                  ? `<button class="btn btn-xs btn-danger-soft" onclick="unlinkGcRoot('${esc(r.link_path)}')">Unlink</button>`
+                  ? `<button class="btn btn-xs btn-danger-soft" onclick="unlinkGcRoot('${esc(r.link_path)}','${esc(r.category)}')">Unlink</button>`
                   : `<span style="font-size:10.5px;color:var(--n-muted);">Read-only</span>`}
               </div>
             `;
@@ -2802,7 +3044,7 @@ async function renderGcRootsSection(vc) {
   `;
 }
 
-async function unlinkGcRoot(linkPath) {
+async function unlinkGcRoot(linkPath, category) {
   try {
     const res = await fetch('/api/gcroots/remove', {
       method: 'POST',
@@ -2814,7 +3056,7 @@ async function unlinkGcRoot(linkPath) {
     state.gcroots = (state.gcroots || []).filter(r => r.link_path !== linkPath);
     document.getElementById('nav-roots-count').textContent = state.gcroots.filter(r => r.category !== 'profile').length;
     renderCurrentSection();
-    showToast('Symlink removed — run GC to reclaim space');
+    showToast(category === 'result' ? 'Build result symlink removed — run GC to reclaim space' : 'GC root symlink removed — run GC to reclaim space');
   } catch (e) { showToast('Unlink failed: ' + e.message); }
 }
 
