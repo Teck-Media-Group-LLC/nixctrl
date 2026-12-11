@@ -1695,7 +1695,7 @@ let state = {
     accent: localStorage.getItem('nixctrl.accent') || 'tiffany',
     density: localStorage.getItem('nixctrl.density') || 'comfortable',
     motion: localStorage.getItem('nixctrl.motion') || 'smooth',
-    scalePct: Math.max(100, Math.min(500, parseInt(localStorage.getItem('nixctrl.scalePct') || '100', 10) || 100)),
+    scalePct: Math.max(100, Math.min(250, parseInt(localStorage.getItem('nixctrl.scalePct') || '100', 10) || 100)),
     contrast: localStorage.getItem('nixctrl.contrast') || 'standard',
     focus: localStorage.getItem('nixctrl.focus') || 'standard',
     defaultSection: localStorage.getItem('nixctrl.defaultSection') || 'vault',
@@ -1737,11 +1737,11 @@ let detailFetchTimer = null;
 let detailRenderTimer = null;
 let vaultDom = { cards: [], rows: [], ticks: [], newerBtn: null, olderBtn: null, posEl: null, prevIdx: -1 };
 
-const SCALE_STOPS = [100, 125, 150, 175, 200, 250, 300, 350, 400, 500];
+const SCALE_STOPS = [100, 115, 130, 145, 160, 175, 190, 210, 230, 250];
 const SCALE_SNAP_MARGIN = 5; // +/- 5% wiggle room for soft lock
 
 function applyMagneticScale(rawVal) {
-  const v = Math.max(100, Math.min(500, Math.round(rawVal)));
+  const v = Math.max(100, Math.min(250, Math.round(rawVal)));
   for (const stop of SCALE_STOPS) {
     if (Math.abs(v - stop) <= SCALE_SNAP_MARGIN) {
       return { value: stop, snapped: true };
@@ -1765,7 +1765,7 @@ function applySettings() {
   if (s.accent === 'auto') {
     effectiveAccent = state.systemTheme?.accent || 'nix';
   }
-  const pct = Math.max(100, Math.min(500, Number(s.scalePct) || 100));
+  const pct = Math.max(100, Math.min(250, Number(s.scalePct) || 100));
   const factor = pct / 100;
   root.style.setProperty('--ui-scale', String(factor));
   root.setAttribute('data-zoomed', factor >= 1.45 ? 'high' : 'normal');
@@ -2326,11 +2326,11 @@ const CONTEXT_HELP = {
   },
   settings: {
     title: 'Settings & Accessibility',
-    summary: 'Customize theme, accent palette, full-surface UI scaling (100%–500%), contrast, focus rings, and defaults.',
+    summary: 'Customize theme, accent palette, full-surface UI scaling (100%–250%), contrast, focus rings, and defaults.',
     safe: 'All preferences are stored locally in your WebView storage and never modify system files.',
     items: [
       '<strong>Auto (Follow NixOS):</strong> Reads GNOME <code>gsettings</code> color-scheme and accent color.',
-      '<strong>Magnetic Scale Slider:</strong> Scales text and containers uniformly from 100% to 500% with ±5% soft-lock on 10 main stops.'
+      '<strong>Magnetic Scale Slider:</strong> Scales text and containers uniformly from 100% to 250% with ±5% soft-lock on 10 main stops.'
     ],
     limits: 'Auto desktop theme detection currently queries GNOME <code>gsettings</code> (fallback uses browser <code>prefers-color-scheme</code> on KDE/Hyprland/Sway).'
   },
@@ -3880,7 +3880,7 @@ function renderSettingsSection(vc) {
       <div class="section-card">
         <div>
           <strong style="font-size:14.5px;">Accessibility</strong>
-          <div style="font-size:11.5px;color:var(--n-muted);">Scale the entire interface (text + containers) from 100% to 500% with magnetic soft-lock stops, or adjust contrast and focus rings.</div>
+          <div style="font-size:11.5px;color:var(--n-muted);">Scale the entire interface (text + containers) from 100% to 250% with magnetic soft-lock stops, or adjust contrast and focus rings.</div>
         </div>
 
         <div class="scale-slider-wrap">
@@ -3891,7 +3891,7 @@ function renderSettingsSection(vc) {
               <button class="btn btn-xs" onclick="setExactScale(100)" ${s.scalePct === 100 ? 'disabled' : ''}>Reset 100%</button>
             </div>
           </div>
-          <input type="range" id="a11y-scale-slider" class="scale-range" min="100" max="500" step="1" value="${s.scalePct}" oninput="onScaleSliderInput(this.value)" />
+          <input type="range" id="a11y-scale-slider" class="scale-range" min="100" max="250" step="1" value="${s.scalePct}" oninput="onScaleSliderInput(this.value)" />
           <div class="scale-stops">
             ${SCALE_STOPS.map(st => `<button class="scale-stop-btn ${s.scalePct === st ? 'active' : ''}" data-stop="${st}" onclick="setExactScale(${st})">${st}%</button>`).join('')}
           </div>
