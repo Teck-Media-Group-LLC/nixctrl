@@ -1,7 +1,7 @@
 use crate::models::{
     DeleteItem, DeleteRequest, DeleteResult, Generation, ProfileKind, TimerHistoryReport,
 };
-use crate::nix::{delete_generations, StorageGraph};
+use crate::nix::{delete_generations, run_privileged_script, StorageGraph};
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 use std::fs;
@@ -372,16 +372,8 @@ pub fn disable_system_timer(unit: &str) -> Result<String, String> {
     if !allowed.contains(&unit) {
         return Err(format!("Refusing to modify unsupported unit '{}'", unit));
     }
-    let pkexec = if std::path::Path::new("/run/wrappers/bin/pkexec").exists() {
-        "/run/wrappers/bin/pkexec"
-    } else {
-        "pkexec"
-    };
-    let script = format!(
-        "export PATH=\"/run/current-system/sw/bin:/run/wrappers/bin:$PATH\"; systemctl stop {} && systemctl mask --runtime {}",
-        unit, unit
-    );
-    match Command::new(pkexec).args(["/bin/sh", "-c", &script]).output() {
+    let script = format!("systemctl stop {} && systemctl mask --runtime {}", unit, unit);
+    match run_privileged_script(&script) {
         Ok(o) if o.status.success() => Ok(format!(
             "Stopped and runtime-masked {} for this boot (using /run/systemd/system since NixOS /etc/systemd/system is read-only).\n\nTo disable it permanently across reboots and nixos-rebuild switch, add the option shown in NixCtrl to /etc/nixos/configuration.nix.",
             unit

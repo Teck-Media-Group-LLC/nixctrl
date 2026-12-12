@@ -17,11 +17,24 @@ use std::process::Command;
 pub const SYSTEM_PROFILE_PATH: &str = "/nix/var/nix/profiles/system";
 const PKEXEC_ENV_PREFIX: &str = "export PATH=\"/run/current-system/sw/bin:/run/wrappers/bin:$PATH\"; ";
 
-fn pkexec_bin() -> &'static str {
+/// Run a shell script with elevated privileges across all NixOS versions:
+/// 1. Setuid `/run/wrappers/bin/pkexec` (NixOS 25.05–26.05)
+/// 2. Systemd native polkit `run0 --pipe` (NixOS 27.05+ where setuid pkexec was removed)
+/// 3. Fallback `pkexec` on PATH
+pub fn run_privileged_script(script: &str) -> std::io::Result<std::process::Output> {
+    let full = format!("{}{}", PKEXEC_ENV_PREFIX, script);
     if Path::new("/run/wrappers/bin/pkexec").exists() {
-        "/run/wrappers/bin/pkexec"
+        Command::new("/run/wrappers/bin/pkexec")
+            .args(["/bin/sh", "-c", &full])
+            .output()
+    } else if Path::new("/run/current-system/sw/bin/run0").exists() {
+        Command::new("/run/current-system/sw/bin/run0")
+            .args(["--pipe", "/bin/sh", "-c", &full])
+            .output()
     } else {
-        "pkexec"
+        Command::new("pkexec")
+            .args(["/bin/sh", "-c", &full])
+            .output()
     }
 }
 
@@ -745,11 +758,7 @@ pub fn remove_gc_root(link_path: &str) -> Result<(), String> {
 }
 
 pub fn run_dry_activate() -> GcResult {
-    let cmd_str = format!("{}nixos-rebuild dry-activate", PKEXEC_ENV_PREFIX);
-    match Command::new(pkexec_bin())
-        .args(["/bin/sh", "-c", &cmd_str])
-        .output()
-    {
+    match run_privileged_script("nixos-rebuild dry-activate") {
         Ok(out) => {
             let combined = format!(
                 "{}\n{}",
@@ -779,15 +788,9 @@ pub fn run_dry_activate() -> GcResult {
 }
 
 pub fn inspect_boot_menu() -> BootMenuReport {
-    let script = format!(
-        "{}echo '===LOADER==='; cat /boot/loader/loader.conf 2>/dev/null || true; for f in /boot/loader/entries/*.conf; do [ -f \"$f\" ] || continue; echo \"===ENTRY===$(basename \"$f\")\"; cat \"$f\"; done",
-        PKEXEC_ENV_PREFIX
-    );
+    let script = "echo '===LOADER==='; cat /boot/loader/loader.conf 2>/dev/null || true; for f in /boot/loader/entries/*.conf; do [ -f \"$f\" ] || continue; echo \"===ENTRY===$(basename \"$f\")\"; cat \"$f\"; done";
 
-    let out = match Command::new(pkexec_bin())
-        .args(["/bin/sh", "-c", &script])
-        .output()
-    {
+    let out = match run_privileged_script(script) {
         Ok(o) if o.status.success() => String::from_utf8_lossy(&o.stdout).to_string(),
         Ok(o) => {
             let err = String::from_utf8_lossy(&o.stderr).trim().to_string();
@@ -893,14 +896,8 @@ pub fn set_boot_oneshot(entry: &str) -> GcResult {
         };
     }
 
-    let script = format!(
-        "{}bootctl set-oneshot {}",
-        PKEXEC_ENV_PREFIX, entry
-    );
-    match Command::new(pkexec_bin())
-        .args(["/bin/sh", "-c", &script])
-        .output()
-    {
+    let script = format!("bootctl set-oneshot {}", entry);
+    match run_privileged_script(&script) {
         Ok(out) => {
             let combined = format!(
                 "{}\n{}",
@@ -1022,13 +1019,7 @@ pub fn inspect_nix_config_health() -> NixConfigHealth {
 
 pub fn verify_nix_store(deep_repair: bool) -> GcResult {
     let out = if deep_repair {
-        let script = format!(
-            "{}nix-store --verify --check-contents --repair",
-            PKEXEC_ENV_PREFIX
-        );
-        Command::new(pkexec_bin())
-            .args(["/bin/sh", "-c", &script])
-            .output()
+        run_privileged_script("nix-store --verify --check-contents --repair")
     } else {
         Command::new("nix-store").arg("--verify").output()
     };
@@ -1063,11 +1054,7 @@ pub fn verify_nix_store(deep_repair: bool) -> GcResult {
 }
 
 pub fn run_optimise() -> GcResult {
-    let cmd_str = format!("{}nix-store --optimise", PKEXEC_ENV_PREFIX);
-    match Command::new(pkexec_bin())
-        .args(["/bin/sh", "-c", &cmd_str])
-        .output()
-    {
+    match run_privileged_script("nix-store --optimise") {
         Ok(out) => {
             let combined = format!(
                 "{}\n{}",
@@ -1478,10 +1465,7 @@ pub fn restart_unit(unit: &str, scope: &str) -> GcResult {
             .args(["--user", "restart", unit])
             .output()
     } else {
-        let script = format!("{}systemctl restart {}", PKEXEC_ENV_PREFIX, unit);
-        Command::new(pkexec_bin())
-            .args(["/bin/sh", "-c", &script])
-            .output()
+        run_privileged_script(&format!("systemctl restart {}", unit))
     };
 
     match out {
@@ -1814,8 +1798,7 @@ pub fn delete_generations(req: &DeleteRequest, existing: &[Generation]) -> Delet
     if !sys_nums.is_empty() {
         let nums_str: Vec<String> = sys_nums.iter().map(|n| n.to_string()).collect();
         let mut script = format!(
-            "{}nix-env -p {} --delete-generations {}",
-            PKEXEC_ENV_PREFIX,
+            "nix-env -p {} --delete-generations {}",
             SYSTEM_PROFILE_PATH,
             nums_str.join(" ")
         );
@@ -1826,7 +1809,7 @@ pub fn delete_generations(req: &DeleteRequest, existing: &[Generation]) -> Delet
             script.push_str(" && nix-collect-garbage");
         }
 
-        match Command::new(pkexec_bin()).args(["/bin/sh", "-c", &script]).output() {
+        match run_privileged_script(&script) {
             Ok(out) if out.status.success() => {
                 for n in &sys_nums {
                     deleted.push(DeleteItem {
@@ -1879,15 +1862,12 @@ pub fn delete_generations(req: &DeleteRequest, existing: &[Generation]) -> Delet
 
 pub fn run_gc(req: &GcRequest) -> GcResult {
     let cmd_str = if let Some(days) = req.delete_older_than_days {
-        format!(
-            "{}nix-collect-garbage --delete-older-than {}d",
-            PKEXEC_ENV_PREFIX, days
-        )
+        format!("nix-collect-garbage --delete-older-than {}d", days)
     } else {
-        format!("{}nix-collect-garbage", PKEXEC_ENV_PREFIX)
+        "nix-collect-garbage".to_string()
     };
 
-    match Command::new(pkexec_bin()).args(["/bin/sh", "-c", &cmd_str]).output() {
+    match run_privileged_script(&cmd_str) {
         Ok(out) => {
             let combined = format!(
                 "{}\n{}",
@@ -1927,11 +1907,11 @@ pub fn switch_generation(req: &SwitchRequest) -> SwitchResult {
     }
 
     let script = format!(
-        "{}nix-env -p {} --switch-generation {} && {}/bin/switch-to-configuration {}",
-        PKEXEC_ENV_PREFIX, SYSTEM_PROFILE_PATH, req.number, SYSTEM_PROFILE_PATH, mode
+        "nix-env -p {} --switch-generation {} && {}/bin/switch-to-configuration {}",
+        SYSTEM_PROFILE_PATH, req.number, SYSTEM_PROFILE_PATH, mode
     );
 
-    match Command::new(pkexec_bin()).args(["/bin/sh", "-c", &script]).output() {
+    match run_privileged_script(&script) {
         Ok(out) => {
             let combined = format!(
                 "{}\n{}",
