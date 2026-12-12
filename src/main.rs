@@ -75,6 +75,12 @@ enum Commands {
         #[arg(long)]
         json: bool,
     },
+    /// Stop and runtime-mask a conflicting NixOS cleanup timer (e.g. nix-gc.timer)
+    DisableTimer {
+        /// Systemd timer unit to stop & runtime-mask
+        #[arg(default_value = "nix-gc.timer")]
+        unit: String,
+    },
 }
 
 fn parse_profile(s: &str) -> anyhow::Result<ProfileKind> {
@@ -332,6 +338,12 @@ fn main() -> anyhow::Result<()> {
                     }
                     println!("\nPass --apply to execute.");
                 }
+            }
+        }
+        Some(Commands::DisableTimer { unit }) => {
+            match policy::disable_system_timer(&unit) {
+                Ok(msg) => println!("{}", msg),
+                Err(e) => anyhow::bail!("{}", e),
             }
         }
     }

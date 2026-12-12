@@ -157,18 +157,37 @@ pub fn evaluate_policy(
             if g.protected {
                 continue;
             }
-            let mut reasons = Vec::new();
-            if let Some(k) = keep_last {
-                if rank >= k {
-                    reasons.push(format!("exceeds keep last {}", k));
+            // Non-conflicting safety-floor semantics (matches `nh clean`):
+            // - If keep_last (K) is set, the newest K generations (rank < K) are ALWAYS kept,
+            //   even if they exceed max_age_days.
+            // - If both keep_last (K) and max_age_days (D) are set, a generation is only pruned
+            //   when it is BOTH beyond the newest K AND older than D days.
+            let should_delete_reason = match (keep_last, rule.max_age_days) {
+                (Some(k), Some(days)) => {
+                    if rank >= k && g.age_days >= days as i64 {
+                        Some(format!("beyond newest {} & older than {}d", k, days))
+                    } else {
+                        None
+                    }
                 }
-            }
-            if let Some(days) = rule.max_age_days {
-                if g.age_days >= days as i64 {
-                    reasons.push(format!("older than {}d", days));
+                (Some(k), None) => {
+                    if rank >= k {
+                        Some(format!("beyond newest {}", k))
+                    } else {
+                        None
+                    }
                 }
-            }
-            if !reasons.is_empty() {
+                (None, Some(days)) => {
+                    if g.age_days >= days as i64 {
+                        Some(format!("older than {}d", days))
+                    } else {
+                        None
+                    }
+                }
+                (None, None) => None,
+            };
+
+            if let Some(reason) = should_delete_reason {
                 matched_ids.insert(g.id.clone());
                 matches.push(PolicyPreviewItem {
                     id: g.id.clone(),
@@ -177,7 +196,7 @@ pub fn evaluate_policy(
                     created_at: g.created_at.clone(),
                     age_days: g.age_days,
                     unique_bytes: g.unique_bytes,
-                    reason: reasons.join(" & "),
+                    reason,
                 });
             }
         }
@@ -619,4 +638,86 @@ pub fn run_policy_cleanup(
         human_confirmed: true,
     };
     delete_generations(&req, generations)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn mk_gen(num: u64, age_days: i64, protected: bool) -> Generation {
+        Generation {
+            id: format!("system:{}", num),
+            profile: ProfileKind::System,
+            profile_path: "/nix/var/nix/profiles/system".into(),
+            number: num,
+            link_path: format!("/nix/var/nix/profiles/system-{}-link", num),
+            store_path: format!("/nix/store/dummy-{}", num),
+            created_at: "2026-10-01 00:00".into(),
+            created_ts: 0,
+            age_days,
+            is_current: protected,
+            is_booted: protected,
+            is_latest: false,
+            pinned: false,
+            note: None,
+            protected,
+            nixos_version: None,
+            label: None,
+            kernel_version: None,
+            system_arch: None,
+            closure_bytes: Some(100),
+            unique_bytes: 10,
+            shared_bytes: 90,
+            delta_from_prev_bytes: None,
+            bin_count: 1,
+            specialisations: vec![],
+        }
+    }
+
+    #[test]
+    fn test_keep_last_is_preserved_even_past_max_age_days() {
+        // 5 generations that are all 60 days old; keep_last=5, max_age_days=30 -> 0 deleted!
+        let gens = vec![
+            mk_gen(15, 60, true),
+            mk_gen(14, 60, false),
+            mk_gen(13, 60, false),
+            mk_gen(12, 60, false),
+            mk_gen(11, 60, false),
+        ];
+        let pol = AutomationPolicy {
+            system: ProfilePolicy {
+                enabled: true,
+                keep_last: Some(5),
+                max_age_days: Some(30),
+            },
+            ..AutomationPolicy::default()
+        };
+        let preview = evaluate_policy(&pol, &gens, &StorageGraph::default(), Some(ProfileKind::System));
+        assert!(preview.matches.is_empty(), "Newest 5 must always be kept even past 30d");
+    }
+
+    #[test]
+    fn test_both_keep_last_and_max_age_only_deletes_old_excess() {
+        // 7 generations: #17..#13 are newest 5; #12 is 10d old (keep); #11 is 45d old (delete)
+        let gens = vec![
+            mk_gen(17, 1, true),
+            mk_gen(16, 2, false),
+            mk_gen(15, 3, false),
+            mk_gen(14, 4, false),
+            mk_gen(13, 5, false),
+            mk_gen(12, 10, false),
+            mk_gen(11, 45, false),
+        ];
+        let pol = AutomationPolicy {
+            system: ProfilePolicy {
+                enabled: true,
+                keep_last: Some(5),
+                max_age_days: Some(30),
+            },
+            ..AutomationPolicy::default()
+        };
+        let preview = evaluate_policy(&pol, &gens, &StorageGraph::default(), Some(ProfileKind::System));
+        assert_eq!(preview.matches.len(), 1);
+        assert_eq!(preview.matches[0].number, 11);
+    }
 }

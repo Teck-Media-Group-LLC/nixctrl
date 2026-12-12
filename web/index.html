@@ -2282,7 +2282,7 @@ const CONTEXT_HELP = {
   automation: {
     title: 'Automation & Timers',
     summary: 'Configure retention policies ("keep last N", "delete older than X days") and prevent conflicts with NixOS built-in timers.',
-    safe: 'Policies always skip Current, Booted, and Pinned generations. Use the live Impact Preview to verify exact matches before running.',
+    safe: '<strong>Keep at least N</strong> acts as a hard safety floor — your newest N generations are ALWAYS kept even if they pass D days (alongside Current, Booted, and Pinned). When both N and D are set, only generations beyond N <em>and</em> older than D days are removed.',
     items: [
       '<strong>Detected System Timers:</strong> If <code>nix-gc.timer</code> or <code>nh-clean.timer</code> is active, import its schedule here or click <em>Stop Now</em> to pause it for this boot.',
       '<strong>User Profile Timer:</strong> Enables a rootless <code>systemd --user</code> timer (<code>nixctrl-cleanup.timer</code>) to prune <code>~/.local/state/nix/profiles/*</code> — which root <code>nix-gc.timer</code> skips. It automatically skips GC if a system GC timer is active.'
@@ -3113,11 +3113,13 @@ function renderAutomationSection(vc) {
                 ${d.parsed_keep_last != null ? `<span class="tag">keep ${d.parsed_keep_last}</span>` : ''}
               </div>
               <div style="font-size:10.5px;color:var(--n-muted);overflow-wrap:anywhere;">
-                To disable declaratively in <code>/etc/nixos/configuration.nix</code>: <code>${esc(d.disable_nix_hint)}</code>
+                Terminal (stop for this boot): <code>sudo systemctl stop ${esc(d.unit)} &amp;&amp; sudo systemctl mask --runtime ${esc(d.unit)}</code><br/>
+                Permanent in <code>/etc/nixos/configuration.nix</code>: <code>${esc(d.disable_nix_hint)}</code>
               </div>
             </div>
-            <div style="display:flex;gap:5px;flex-shrink:0;">
-              <button class="btn btn-xs" onclick="copyText('${esc(d.disable_nix_hint)}','NixOS option')">Copy Option</button>
+            <div style="display:flex;gap:5px;flex-shrink:0;flex-wrap:wrap;">
+              <button class="btn btn-xs" onclick="copyText('sudo systemctl stop ${esc(d.unit)} && sudo systemctl mask --runtime ${esc(d.unit)}','terminal command')">Copy Cmd</button>
+              <button class="btn btn-xs" onclick="copyText('${esc(d.disable_nix_hint)}','NixOS option')">Copy Nix Option</button>
               ${d.active ? `<button class="btn btn-xs btn-danger-soft" onclick="stopSystemTimer('${esc(d.unit)}')">Stop Now</button>` : ''}
             </div>
           </div>
@@ -3133,7 +3135,7 @@ function renderAutomationSection(vc) {
         <div style="display:flex;justify-content:space-between;align-items:center;">
           <div>
             <strong style="font-size:14.5px;">Retention &amp; Automation Policies</strong>
-            <div style="font-size:11.5px;color:var(--n-muted);">Current, Booted, and Pinned generations are always protected.</div>
+            <div style="font-size:11.5px;color:var(--n-muted);">Always keeps at least your newest <strong>N</strong> generations even if older than <strong>D</strong> days (plus Current, Booted &amp; Pinned). When both N and D are set, only generations beyond N <em>and</em> older than D days are pruned.</div>
           </div>
           <span class="tag keep">User Timer: ${esc(data.user_timer_status)}</span>
         </div>
@@ -3145,8 +3147,8 @@ function renderAutomationSection(vc) {
               <label class="del-check-label" style="color:var(--n-body);"><input type="checkbox" id="pol-sys-enabled" ${p.system.enabled ? 'checked' : ''} style="accent-color:var(--tiffany-600);" /><span>Enabled</span></label>
             </div>
             <div class="policy-grid">
-              <label class="field-label"><span>Keep last N</span><input type="number" min="1" id="pol-sys-keep" class="field-input" value="${p.system.keep_last ?? ''}" /></label>
-              <label class="field-label"><span>Max age (days)</span><input type="number" min="1" id="pol-sys-days" class="field-input" value="${p.system.max_age_days ?? ''}" /></label>
+              <label class="field-label"><span>Keep at least N</span><input type="number" min="1" id="pol-sys-keep" class="field-input" value="${p.system.keep_last ?? ''}" /></label>
+              <label class="field-label"><span>Keep within D days</span><input type="number" min="1" id="pol-sys-days" class="field-input" value="${p.system.max_age_days ?? ''}" /></label>
             </div>
           </div>
           <div class="section-card" style="margin:0;background:var(--n-surface);">
@@ -3155,8 +3157,8 @@ function renderAutomationSection(vc) {
               <label class="del-check-label" style="color:var(--n-body);"><input type="checkbox" id="pol-usr-enabled" ${p.user.enabled ? 'checked' : ''} style="accent-color:var(--tiffany-600);" /><span>Enabled</span></label>
             </div>
             <div class="policy-grid">
-              <label class="field-label"><span>Keep last N</span><input type="number" min="1" id="pol-usr-keep" class="field-input" value="${p.user.keep_last ?? ''}" /></label>
-              <label class="field-label"><span>Max age (days)</span><input type="number" min="1" id="pol-usr-days" class="field-input" value="${p.user.max_age_days ?? ''}" /></label>
+              <label class="field-label"><span>Keep at least N</span><input type="number" min="1" id="pol-usr-keep" class="field-input" value="${p.user.keep_last ?? ''}" /></label>
+              <label class="field-label"><span>Keep within D days</span><input type="number" min="1" id="pol-usr-days" class="field-input" value="${p.user.max_age_days ?? ''}" /></label>
             </div>
           </div>
         </div>
@@ -4013,7 +4015,7 @@ function renderSettingsSection(vc) {
             <svg viewBox="0 0 64 64" style="width:38px;height:38px;"><rect x="0" y="0" width="64" height="64" fill="#141517"/><g fill="none" stroke="#ffffff" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"><path d="M31 21 L22.5 26.5 L22.5 37.5 L31 43"/><line x1="25" y1="25" x2="17" y2="14"/><polyline points="12.5,19 19,17 22,11.5"/><line x1="22.5" y1="32" x2="11" y2="32"/><polyline points="15.5,26.5 12,32 15.5,37.5"/><line x1="25" y1="39" x2="17" y2="50"/><polyline points="12.5,45 19,47 22,52.5"/></g><path fill="#ffffff" fill-rule="evenodd" d="M33 11 L36.4 11 L37.6 16.2 A16.5 16.5 0 0 1 42.2 18.2 L46.6 15.2 L50.8 19.4 L47.8 23.8 A16.5 16.5 0 0 1 49.8 28.6 L55 29.8 L55 34.2 L49.8 35.4 A16.5 16.5 0 0 1 47.8 40.2 L50.8 44.6 L46.6 48.8 L42.2 45.8 A16.5 16.5 0 0 1 37.6 47.8 L36.4 53 L33 53 Z M33 23.5 A8.5 8.5 0 0 1 33 40.5 Z"/></svg>
           </div>
           <div>
-            <strong style="font-size:15px;">NixCtrl</strong> <span class="tag keep">v0.2.0</span>
+            <strong style="font-size:15px;">NixCtrl</strong> <span class="tag keep">v0.2.1</span>
             <div style="font-size:11.5px;color:var(--n-muted);">NixOS Generation &amp; System Control Center</div>
           </div>
         </div>
@@ -4372,6 +4374,7 @@ function renderHelpSection(vc) {
           <span class="kv-k">nixctrl info &lt;N&gt;</span><span class="kv-v">Inspect kernel, packages, and binaries for generation #N</span>
           <span class="kv-k">nixctrl diff &lt;A&gt; &lt;B&gt;</span><span class="kv-v">Compare two generations from the terminal</span>
           <span class="kv-k">nixctrl cleanup</span><span class="kv-v">Dry-run your retention policy (add --apply to execute)</span>
+          <span class="kv-k">nixctrl disable-timer</span><span class="kv-v">Stop &amp; runtime-mask nix-gc.timer (or pass another unit name)</span>
           <span class="kv-k">nixctrl mcp</span><span class="kv-v">Start stdio MCP server (or HTTP POST http://127.0.0.1:7879/mcp)</span>
         </div>
       </div>
