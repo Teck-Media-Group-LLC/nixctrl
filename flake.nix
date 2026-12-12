@@ -15,7 +15,7 @@
         let
           pkg = pkgs.rustPlatform.buildRustPackage {
             pname = "nixctrl";
-            version = "0.2.1";
+            version = "0.2.2";
             src = ./.;
             cargoLock.lockFile = ./Cargo.lock;
 
@@ -73,6 +73,7 @@
         {
           options.programs.nixctrl.enable = lib.mkEnableOption "NixCtrl NixOS generation & storage control center";
           config = lib.mkIf cfg.enable {
+            security.polkit.enable = lib.mkDefault true;
             environment.systemPackages = [
               self.packages.${pkgs.stdenv.hostPlatform.system}.default
             ];
