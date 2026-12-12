@@ -847,40 +847,46 @@
   .vault-card.is-behind { cursor: pointer; }
   .vault-card.selected { background: var(--danger-bg); }
 
-  /* Store Bloat Treemap */
-  .treemap {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 5px;
+  /* Monochromatic 1:1 Squarified Store Bloat Treemap */
+  .treemap-frame {
+    position: relative;
     width: 100%;
+    max-width: 560px;
+    aspect-ratio: 1 / 1;
+    margin: 4px auto 0;
+    border-radius: 12px;
+    overflow: hidden;
+    background: var(--n-raised);
+    box-shadow: var(--elev-1);
   }
   .tree-tile {
+    position: absolute;
     border: none;
-    border-radius: 8px;
-    padding: 8px 10px;
+    border-radius: 0;
+    padding: 6px 7px;
     text-align: left;
     cursor: pointer;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    gap: 4px;
-    min-height: 58px;
-    min-width: 112px;
+    gap: 2px;
     transition: filter 0.12s;
     overflow: hidden;
+    box-sizing: border-box;
+    outline: 1.5px solid var(--n-raised);
   }
-  .tree-tile:hover { filter: brightness(0.96); }
+  .tree-tile:hover { filter: brightness(0.93); z-index: 2; }
   .tree-tile-name {
-    font-size: 11px;
+    font-size: 10.5px;
     font-weight: 600;
-    color: var(--n-ink);
+    line-height: 1.25;
     word-break: break-word;
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
   }
-  .tree-tile-sz { font-size: 10.5px; color: var(--n-secondary); font-variant-numeric: tabular-nums; }
+  .tree-tile-sz { font-size: 9.5px; opacity: 0.85; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
   .vault-card-head {
     padding: 12px 16px;
@@ -3295,6 +3301,41 @@ async function runPolicyNow() {
   finally { btn.disabled = false; }
 }
 
+function layoutTreemap(items, x, y, w, h) {
+  if (!items.length || w <= 0 || h <= 0) return [];
+  if (items.length === 1) {
+    return [{ item: items[0], x, y, w, h }];
+  }
+  const total = items.reduce((acc, it) => acc + Math.max(1, it.size_bytes), 0);
+  // Balanced binary partition for clean, near-square interlocking cells
+  let acc = 0;
+  let split = 1;
+  const half = total / 2;
+  for (let i = 0; i < items.length - 1; i++) {
+    acc += Math.max(1, items[i].size_bytes);
+    split = i + 1;
+    if (acc >= half) break;
+  }
+  const leftItems = items.slice(0, split);
+  const rightItems = items.slice(split);
+  const leftSum = leftItems.reduce((s, it) => s + Math.max(1, it.size_bytes), 0);
+  const ratio = leftSum / total;
+
+  if (w >= h) {
+    const lw = w * ratio;
+    return [
+      ...layoutTreemap(leftItems, x, y, lw, h),
+      ...layoutTreemap(rightItems, x + lw, y, w - lw, h)
+    ];
+  } else {
+    const lh = h * ratio;
+    return [
+      ...layoutTreemap(leftItems, x, y, w, lh),
+      ...layoutTreemap(rightItems, x, y + lh, w, h - lh)
+    ];
+  }
+}
+
 /* ── SECTION 5: DISK, BLOAT TREEMAP, BOOT MENU & DRY-RUN ── */
 async function renderDiskSection(vc) {
   if (!state.bloat) {
@@ -3319,12 +3360,43 @@ async function renderDiskSection(vc) {
   const b = state.boot_stats;
   const nc = state.nixCache;
   const cfg = state.nixConfig;
-  const bloatItems = state.bloat?.items || [];
-  const maxSz = bloatItems.length ? bloatItems[0].size_bytes : 1;
+  const bloatItems = (state.bloat?.items || []).slice(0, 18);
   const curSys = state.generations.find(g => g.profile === 'system' && g.is_current);
   const bm = state.bootMenu;
 
-  const tileColors = ['var(--tiffany-100)', 'var(--info-bg)', 'var(--warning-bg)', 'var(--n-hover)'];
+  const rects = layoutTreemap(bloatItems, 0, 0, 100, 100);
+  // Monochromatic ramp derived purely from the active main theme accent
+  const monoRamp = [
+    { bg: 'var(--tiffany-600)', fg: 'var(--on-primary)' },
+    { bg: 'var(--tiffany-400)', fg: 'var(--on-primary)' },
+    { bg: 'var(--tiffany-300)', fg: 'var(--n-ink)' },
+    { bg: 'var(--tiffany-200)', fg: 'var(--n-ink)' },
+    { bg: 'var(--tiffany-100)', fg: 'var(--n-ink)' },
+    { bg: 'var(--tiffany-50)',  fg: 'var(--n-ink)' }
+  ];
+
+  const treemapHtml = rects.length
+    ? `<div class="treemap-frame">${rects.map((r, idx) => {
+        const it = r.item;
+        const step = Math.min(monoRamp.length - 1, Math.floor((idx / Math.max(1, rects.length)) * monoRamp.length));
+        const shade = monoRamp[step];
+        const clickAttr = curSys ? `onclick="showWhyDepends('${esc(curSys.store_path)}','${esc(it.store_path)}','${esc(it.name)}')"` : '';
+        const showName = r.w >= 11 && r.h >= 9;
+        const showSz = r.w >= 12 && r.h >= 12;
+        return `
+          <button class="tree-tile"
+            style="left:${r.x.toFixed(3)}%;top:${r.y.toFixed(3)}%;width:${r.w.toFixed(3)}%;height:${r.h.toFixed(3)}%;background:${shade.bg};color:${shade.fg};"
+            data-gen-store="${esc(curSys ? curSys.store_path : '')}"
+            data-pkg-store="${esc(it.store_path)}"
+            data-pkg-name="${esc(it.name)}"
+            ${clickAttr}
+            title="${esc(it.name)} · ${fmtBytes(it.size_bytes)} (${it.ref_count} gen${it.ref_count===1?'':'s'}) — Click for why-depends">
+            ${showName ? `<span class="tree-tile-name">${esc(it.name)}</span>` : ''}
+            ${showSz ? `<span class="tree-tile-sz">${fmtBytes(it.size_bytes)}</span>` : ''}
+          </button>
+        `;
+      }).join('')}</div>`
+    : `<div style="font-size:11.5px;color:var(--n-muted);padding:8px 0;">Loading store bloat treemap...</div>`;
 
   vc.innerHTML = `
     <div class="page-scroll"><div class="page-center" style="max-width:880px;">
@@ -3351,19 +3423,7 @@ async function renderDiskSection(vc) {
           </div>
           <span class="tag">${state.bloat ? fmtBytes(state.bloat.total_generations_bytes) + ' total' : 'Loading...'}</span>
         </div>
-        <div class="treemap">
-          ${bloatItems.map((it, idx) => {
-            const weight = Math.max(12, Math.round((it.size_bytes / maxSz) * 42));
-            const bg = it.in_protected ? tileColors[idx % tileColors.length] : 'var(--danger-bg)';
-            const clickAttr = curSys ? `onclick="showWhyDepends('${esc(curSys.store_path)}','${esc(it.store_path)}','${esc(it.name)}')"` : '';
-            return `
-              <button class="tree-tile" style="flex:${weight} 1 ${Math.max(115, weight * 5)}px;background:${bg};" data-gen-store="${esc(curSys ? curSys.store_path : '')}" data-pkg-store="${esc(it.store_path)}" data-pkg-name="${esc(it.name)}" ${clickAttr} title="Click to see why ${esc(it.name)} is installed · Right-click for actions">
-                <span class="tree-tile-name">${esc(it.name)}</span>
-                <span class="tree-tile-sz">${fmtBytes(it.size_bytes)} · ${it.ref_count} gen${it.ref_count===1?'':'s'}</span>
-              </button>
-            `;
-          }).join('')}
-        </div>
+        ${treemapHtml}
       </div>
 
       <div class="section-card">
